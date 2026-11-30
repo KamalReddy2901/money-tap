@@ -68,6 +68,10 @@ APKs land in `app/build/outputs/apk/release/` and `wear/build/outputs/apk/releas
 - **Watch**: Add expense › keypad › category › Save. Or "Say it": "80 for lunch". Presets come from the phone (Settings › Quick-add presets).
 - **Review from the watch**: review notifications carry category buttons and are mirrored to the watch by Android.
 
+## Tech stack
+
+Kotlin 2.3, Jetpack Compose (phone) and Compose for Wear OS Material 3 1.7.2 (watch), Room 2.8, Wearable Data Layer for phone/watch sync, Wear Tiles and complications, Robolectric screenshot tests. Modules: `core` (pure Kotlin rules and SMS parser), `sync` (Data Layer contract), `app` (phone), `wear` (watch). AGP 9.5, applicationId `app.moneytap` on both devices.
+
 ## Docs
 
 [PRODUCT](docs/PRODUCT.md) · [ARCHITECTURE](docs/ARCHITECTURE.md) · [DATA_MODEL](docs/DATA_MODEL.md) · [PRIVACY](docs/PRIVACY.md) · [ROADMAP](docs/ROADMAP.md) · [CHANGELOG](docs/CHANGELOG.md) · [TESTING](docs/TESTING.md) · [AGENTS](AGENTS.md)
