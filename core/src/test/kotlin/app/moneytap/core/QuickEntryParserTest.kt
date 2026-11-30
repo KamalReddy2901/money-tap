@@ -31,3 +31,13 @@ class QuickEntryParserTest {
         assertTrue(QuickEntryParser.parse("1.5 lakh laptop") is Result.Ambiguous)
     }
 }
+
+class CategoryGuessTest {
+    @Test fun guesses() {
+        assertEquals("food", app.moneytap.core.input.CategoryGuess.guess("Lunch"))
+        assertEquals("transport", app.moneytap.core.input.CategoryGuess.guess("auto to college"))
+        assertEquals("education", app.moneytap.core.input.CategoryGuess.guess("Stationery"))
+        assertEquals(null, app.moneytap.core.input.CategoryGuess.guess("something"))
+        assertEquals(null, app.moneytap.core.input.CategoryGuess.guess(null))
+    }
+}
