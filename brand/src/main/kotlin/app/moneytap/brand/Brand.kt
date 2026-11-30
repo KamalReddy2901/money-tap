@@ -1,7 +1,13 @@
 package app.moneytap.brand
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -17,12 +23,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -52,83 +59,107 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * The shared Nothing-style system for Money Tap phone and watch.
- * Black, white, greys, and one red that only appears when something needs attention.
+ * The shared Nothing OS 5.0 system for Money Tap phone and watch.
+ *
+ * True black, #1B1B1B surfaces, white text at 100 / 50 / 18%, a 12% white hairline, and one red (#D71921)
+ * used 0 to 2 times per screen for destructive, live or needs-attention only. Active states invert
+ * (white fill, black content). Geist for text, Geist Mono for numbers, Doto for one hero numeral per screen.
  */
 object Nd {
     val Black = Color(0xFF000000)
-    val Surface = Color(0xFF0E0E0E)
-    val SurfaceHigh = Color(0xFF1A1A1A)
-    val Outline = Color(0xFF232323)
+    val Surface = Color(0xFF1B1B1B)
+    val SurfaceHigh = Color(0xFF2A2A2A)
+    val Hairline = Color(0x1FFFFFFF)
     val White = Color(0xFFFFFFFF)
-    val Secondary = Color(0xFFA8A8A8) // 8.7:1 on black
-    val Tertiary = Color(0xFF7C7C7C)  // 5.0:1 on black
-    val DimDot = Color(0xFF333333)
-    val GridDot = Color(0x14FFFFFF)
-    /** Nothing crimson, lifted slightly so small text on black still reaches 4.5:1. */
-    val Red = Color(0xFFE8222C)
+    /** Secondary text: white at 50% (5.3:1 on black). */
+    val Secondary = Color(0x80FFFFFF)
+    /** Disabled and placeholder only, never body text: white at 18%. */
+    val Disabled = Color(0x2EFFFFFF)
+    /** Unlit dots: white at 14%. */
+    val DotOff = Color(0x24FFFFFF)
+    /** Nothing red, measured on device. Below 4.5:1 for small text, so pair it with a white label rather than colouring text. */
+    val Red = Color(0xFFD71921)
 
+    // Older names kept so call sites read naturally.
+    val Tertiary = Secondary
+    val Outline = Hairline
+
+    val Sans = FontFamily(
+        Font(R.font.geist_regular, FontWeight.Normal),
+        Font(R.font.geist_medium, FontWeight.Medium),
+        Font(R.font.geist_semibold, FontWeight.SemiBold),
+        Font(R.font.geist_semibold, FontWeight.Bold),
+    )
+    val Mono = FontFamily(
+        Font(R.font.geist_mono_regular, FontWeight.Normal),
+        Font(R.font.geist_mono_medium, FontWeight.Medium),
+        Font(R.font.geist_mono_medium, FontWeight.SemiBold),
+    )
     val Doto = FontFamily(Font(R.font.doto_bold, FontWeight.Normal), Font(R.font.doto_bold, FontWeight.Bold))
-    val Mono = FontFamily(Font(R.font.space_mono_regular, FontWeight.Normal), Font(R.font.space_mono_bold, FontWeight.Bold))
-    val Grotesk = FontFamily(
-        Font(R.font.space_grotesk_regular, FontWeight.Normal),
-        Font(R.font.space_grotesk_medium, FontWeight.Medium),
-        Font(R.font.space_grotesk_medium, FontWeight.SemiBold),
-        Font(R.font.space_grotesk_bold, FontWeight.Bold),
-    )
 
-    /** Dot-matrix numbers and short titles. */
-    fun dot(size: TextUnit, spacing: TextUnit = 0.04.em) = TextStyle(fontFamily = Doto, fontSize = size, letterSpacing = spacing, lineHeight = size * 1.08f)
-    /** Small uppercase labels. Callers pass the text already uppercased. */
-    fun label(size: TextUnit = 11.sp, bold: Boolean = false) = TextStyle(
-        fontFamily = Mono, fontSize = size, letterSpacing = 0.12.em,
-        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-    )
-    fun body(size: TextUnit, weight: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = Grotesk, fontSize = size, fontWeight = weight)
+    /** Dot-matrix hero numeral. One per screen. Pass amounts through [dotAmount]. */
+    fun hero(size: TextUnit) = TextStyle(fontFamily = Doto, fontSize = size, letterSpacing = 0.02.em, lineHeight = size * 1.08f)
+    /** Uppercase kicker above a title or value: 11 to 12sp, +0.10em. Colour it [Secondary]. Callers uppercase the text. */
+    fun kicker(size: TextUnit = 11.sp) = TextStyle(fontFamily = Sans, fontSize = size, fontWeight = FontWeight.Medium, letterSpacing = 0.10.em)
+    fun title(size: TextUnit = 16.sp) = TextStyle(fontFamily = Sans, fontSize = size, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em)
+    fun body(size: TextUnit = 14.sp, weight: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = Sans, fontSize = size, fontWeight = weight)
+    /** Numbers and units. */
+    fun value(size: TextUnit = 14.sp, weight: FontWeight = FontWeight.Medium) =
+        TextStyle(fontFamily = Mono, fontSize = size, fontWeight = weight, fontFeatureSettings = "tnum")
+
+    /** Motion: 100ms micro, 200ms standard, 300ms screen, one crisp decelerate curve, never bouncy. */
+    object Motion {
+        val Ease = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+        const val MICRO = 100
+        const val STANDARD = 200
+        const val SCREEN = 300
+        fun <T> micro() = tween<T>(MICRO, easing = Ease)
+        fun <T> standard() = tween<T>(STANDARD, easing = Ease)
+        fun <T> screen() = tween<T>(SCREEN, easing = Ease)
+    }
 }
 
-/**
- * Doto has no ₹ glyph, so the symbol is set in Space Grotesk at a smaller size and the digits stay dot-matrix.
- */
+/** Haptics only at meaningful moments. */
+object Haptic {
+    /** CLICK: confirm, save, expand. */
+    fun click(h: HapticFeedback) = h.performHapticFeedback(HapticFeedbackType.Confirm)
+    /** TICK: detents, selection changes, toggles. */
+    fun tick(h: HapticFeedback) = h.performHapticFeedback(HapticFeedbackType.SegmentTick)
+    /** HEAVY_CLICK: destructive actions. */
+    fun heavy(h: HapticFeedback) = h.performHapticFeedback(HapticFeedbackType.LongPress)
+}
+
+/** Doto has no ₹ glyph, so the symbol is set in Geist at a smaller size and the digits stay dot-matrix. */
 fun dotAmount(formatted: String, symbolScale: Float = 0.6f): AnnotatedString = buildAnnotatedString {
     for (ch in formatted) {
-        if (ch == '₹') withStyle(SpanStyle(fontFamily = Nd.Grotesk, fontSize = symbolScale.em, fontWeight = FontWeight.Medium)) { append(ch) }
+        if (ch == '₹') withStyle(SpanStyle(fontFamily = Nd.Sans, fontSize = symbolScale.em, fontWeight = FontWeight.Medium)) { append(ch) }
         else append(ch)
     }
 }
 
-/** A faint dot grid behind content, like the back of a Nothing phone. */
-fun Modifier.dotGrid(spacing: Dp = 14.dp, radius: Dp = 0.9.dp, color: Color = Nd.GridDot): Modifier = drawBehind {
-    val s = spacing.toPx()
-    val r = radius.toPx()
-    var y = s / 2
-    while (y < size.height) {
-        var x = s / 2
-        while (x < size.width) {
-            drawCircle(color, r, Offset(x, y))
-            x += s
-        }
-        y += s
-    }
-}
-
 /**
- * Glyph-style progress ring made of dots. Lit dots are white; when [alert] is set the leading dot turns red,
- * and when the value runs past 100% every lit dot is red. The description says it in words too.
+ * Glyph-style segmented progress ring. Lit dots white at 100%, unlit at 14%, all the same size.
+ * [alert] turns only the leading dot red (nearly at the limit); past 100% every lit dot is red.
+ * [flash] lights the full ring briefly and settles back, for completion.
  */
 @Composable
 fun DotRing(
     fraction: Float,
     modifier: Modifier = Modifier,
     size: Dp = 76.dp,
-    dots: Int = 36,
+    dots: Int = 48,
     dotRadius: Dp = 2.dp,
     alert: Boolean = false,
-    lit: Color = Nd.White,
     description: String? = null,
+    flash: Boolean = false,
 ) {
     val over = fraction > 1f
     val f = fraction.coerceIn(0f, 1f)
+    val glow = remember { Animatable(if (flash) 0f else 1f) }
+    if (flash) LaunchedEffect(Unit) {
+        glow.animateTo(1f, Nd.Motion.standard())
+        glow.animateTo(0f, tween(600, delayMillis = 400, easing = Nd.Motion.Ease))
+    }
     Canvas(modifier.size(size).let { m -> if (description != null) m.semantics { contentDescription = description } else m }) {
         val r = dotRadius.toPx()
         val radius = this.size.minDimension / 2 - r * 1.5f
@@ -138,17 +169,18 @@ fun DotRing(
             val a = -PI / 2 + 2 * PI * i / dots
             val p = Offset(c.x + (radius * cos(a)).toFloat(), c.y + (radius * sin(a)).toFloat())
             val color = when {
-                i >= litCount -> Nd.DimDot
+                flash -> Nd.White.copy(alpha = 0.14f + 0.86f * glow.value)
+                i >= litCount -> Nd.DotOff
                 over -> Nd.Red
                 alert && i == litCount - 1 -> Nd.Red
-                else -> lit
+                else -> Nd.White
             }
-            drawCircle(color, if (i < litCount) r else r * 0.75f, p)
+            drawCircle(color, r, p)
         }
     }
 }
 
-/** A horizontal run of dots, for category shares and comparisons. */
+/** A row of same-size dots encoding a share or comparison. */
 @Composable
 fun DotBar(fraction: Float, modifier: Modifier = Modifier, height: Dp = 5.dp, gap: Dp = 3.dp, lit: Color = Nd.White) {
     val f = fraction.coerceIn(0f, 1f)
@@ -157,36 +189,44 @@ fun DotBar(fraction: Float, modifier: Modifier = Modifier, height: Dp = 5.dp, ga
         val step = d + gap.toPx()
         val n = floor((this.size.width + gap.toPx()) / step).toInt().coerceAtLeast(1)
         val litCount = if (f <= 0f) 0 else (f * n).roundToInt().coerceIn(1, n)
-        for (i in 0 until n) {
-            drawCircle(if (i < litCount) lit else Nd.DimDot, d / 2 * if (i < litCount) 1f else 0.7f, Offset(i * step + d / 2, d / 2))
-        }
+        for (i in 0 until n) drawCircle(if (i < litCount) lit else Nd.DotOff, d / 2, Offset(i * step + d / 2, d / 2))
     }
 }
 
-/** Pill switch with a sliding dot. Haptic tick on change. */
+/** Breathing dot (about 1.6s) for waiting or syncing. Red only when something is live and needs attention. */
+@Composable
+fun BreathingDot(modifier: Modifier = Modifier, color: Color = Nd.White, size: Dp = 6.dp) {
+    val t = rememberInfiniteTransition(label = "breath")
+    val a by t.animateFloat(0.25f, 1f, infiniteRepeatable(tween(800, easing = Nd.Motion.Ease), RepeatMode.Reverse), label = "a")
+    Box(modifier.size(size).alpha(a).clip(CircleShape).background(color))
+}
+
+/** A static status dot (attention or live). */
+@Composable
+fun StatusDot(modifier: Modifier = Modifier, color: Color = Nd.Red, size: Dp = 6.dp) =
+    Box(modifier.size(size).clip(CircleShape).background(color))
+
+/** Switch: on is a white track with a black knob (inversion); off is a dark track with a 50% knob. TICK on change. */
 @Composable
 fun DotSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val haptics = LocalHapticFeedback.current
-    val x by animateDpAsState(if (checked) 20.dp else 0.dp, tween(160), label = "dot")
-    val track by animateColorAsState(if (checked) Nd.White else Nd.SurfaceHigh, tween(160), label = "track")
-    val dot by animateColorAsState(if (checked) Nd.Black else Nd.Tertiary, tween(160), label = "dotColor")
+    val x by animateDpAsState(if (checked) 20.dp else 0.dp, Nd.Motion.micro(), label = "knob")
+    val track by animateColorAsState(if (checked) Nd.White else Nd.Surface, Nd.Motion.micro(), label = "track")
+    val knob by animateColorAsState(if (checked) Nd.Black else Nd.Secondary, Nd.Motion.micro(), label = "knobColor")
     Box(
         modifier
-            .size(width = 46.dp, height = 26.dp)
+            .size(width = 48.dp, height = 28.dp)
             .clip(RoundedCornerShape(50))
             .background(track)
-            .border(1.dp, if (checked) Nd.White else Nd.Outline, RoundedCornerShape(50))
+            .border(1.dp, if (checked) Nd.White else Nd.Hairline, RoundedCornerShape(50))
             .clickable(enabled = enabled, role = Role.Switch, interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                haptics.tick(if (checked) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
+                Haptic.tick(haptics)
                 onCheckedChange(!checked)
             }
             .semantics { stateDescription = if (checked) "On" else "Off" }
             .padding(5.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Box(Modifier.offset(x = x).size(16.dp).clip(CircleShape).background(dot))
+        Box(Modifier.offset(x = x).size(18.dp).clip(CircleShape).background(knob))
     }
 }
-
-/** Subtle haptics, routed through one place so they stay consistent. */
-fun HapticFeedback.tick(type: HapticFeedbackType = HapticFeedbackType.SegmentTick) = performHapticFeedback(type)

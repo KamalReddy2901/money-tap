@@ -83,7 +83,7 @@ fun HistoryScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-                Text("HISTORY", style = app.moneytap.brand.Nd.dot(30.sp), color = c.text)
+                ScreenTitle("History")
                 OutlinedTextField(q, { q = it }, placeholder = { Text("Search merchant, note or UPI ref") }, singleLine = true,
                     colors = mtFieldColors(), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
             }
@@ -98,8 +98,8 @@ fun HistoryScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
             }
         }
         item {
-            Text(("${filtered.size} records · ${rupees(total.netSpentPaise)} net spent" + if (total.needsReviewCount > 0) " · ${total.needsReviewCount} unconfirmed (not counted)" else "").uppercase(),
-                style = app.moneytap.brand.Nd.label(10.sp), color = c.textSecondary, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+            Text("${filtered.size} records · ${rupees(total.netSpentPaise)} net spent" + if (total.needsReviewCount > 0) " · ${total.needsReviewCount} unconfirmed (not counted)" else "",
+                style = app.moneytap.brand.Nd.body(12.sp), color = c.textSecondary, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         }
         if (filtered.isEmpty()) item { EmptyState("No matches", "Try a different search or filter.") }
         grouped.forEach { (date, list) ->
@@ -145,7 +145,7 @@ fun ReviewScreen(vm: AppViewModel, onBack: () -> Unit, onOpen: (String) -> Unit)
                             Text("${istDay(t.occurredAt)}, ${istTime(t.occurredAt)} · ${t.sourceApp ?: t.source.name}" + (t.confidence?.let { " · $it% sure" } ?: ""),
                                 color = c.textSecondary, fontSize = 12.sp)
                         }
-                        BigAmount(t.amountPaise, AmountLarge.copy(fontSize = 26.sp))
+                        BigAmount(t.amountPaise, AmountLarge.copy(fontSize = 22.sp))
                     }
                     val dup = t.possibleDuplicateOf?.let { byId[it] }
                     if (dup != null) {

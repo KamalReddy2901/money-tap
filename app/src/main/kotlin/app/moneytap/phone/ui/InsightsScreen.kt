@@ -51,14 +51,14 @@ fun InsightsScreen(vm: AppViewModel) {
     val incomplete = all.count { it.needsReview }
 
     LazyColumn(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { Text("INSIGHTS", style = Nd.dot(30.sp), color = c.text) }
+        item { ScreenTitle("Insights") }
         if (incomplete > 0) item {
-            Text("$incomplete detected payment${if (incomplete == 1) " is" else "s are"} still unconfirmed and not included below.", color = c.red, fontSize = 13.sp)
+            Text("$incomplete detected payment${if (incomplete == 1) " is" else "s are"} still unconfirmed and not included below.", color = c.textSecondary, fontSize = 13.sp)
         }
         item {
             Card {
                 SectionLabel("This month so far")
-                BigAmount(cmp.currentPaise, AmountLarge)
+                BigAmount(cmp.currentPaise, Nd.hero(44.sp))
                 val ch = cmp.changePercent
                 Text(
                     when {
@@ -97,7 +97,7 @@ fun InsightsScreen(vm: AppViewModel) {
                             HBar(s.netPaise.toFloat() / total, c.text)
                             if (cat?.monthlyBudgetPaise != null) {
                                 Text("Budget ${rupees(cat.monthlyBudgetPaise)} · ${if (s.netPaise > cat.monthlyBudgetPaise) "over" else "${rupees(cat.monthlyBudgetPaise - s.netPaise)} left"}",
-                                    style = Nd.label(10.sp), color = if (s.netPaise > cat.monthlyBudgetPaise) c.red else c.textTertiary)
+                                    style = Nd.body(12.sp), color = c.textSecondary)
                             }
                         }
                     }
@@ -109,7 +109,7 @@ fun InsightsScreen(vm: AppViewModel) {
                 SectionLabel("Top merchants this month")
                 top.forEachIndexed { i, m ->
                     Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                        Text("%02d".format(i + 1), style = Nd.label(12.sp), color = c.textTertiary, modifier = Modifier.width(30.dp))
+                        Text("%02d".format(i + 1), style = Nd.value(13.sp), color = c.textSecondary, modifier = Modifier.width(30.dp))
                         Text(m.name, color = c.text, fontSize = 14.sp, modifier = Modifier.weight(1f))
                         Text("${m.count}× · ${rupees(m.netPaise)}", style = AmountRow.copy(fontSize = 13.sp), color = c.textSecondary)
                     }
@@ -126,7 +126,7 @@ fun InsightsScreen(vm: AppViewModel) {
 @Composable
 private fun MiniStat(label: String, value: String) {
     Column {
-        Text(label.uppercase(), style = Nd.label(10.sp), color = Mt.colors.textTertiary)
+        SectionLabel(label)
         Text(value, style = AmountRow.copy(fontSize = 15.sp), color = Mt.colors.text)
     }
 }
@@ -143,13 +143,13 @@ private fun Bars(data: List<Pair<String, Long>>, highlightLast: Boolean) {
                 val frac = (v.coerceAtLeast(0).toFloat() / max).coerceIn(0.02f, 1f)
                 Box(Modifier.fillMaxWidth().height(124.dp), contentAlignment = Alignment.BottomCenter) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(if (v > 0) compact(v) else "", style = Nd.label(9.sp), color = if (last) c.text else c.textTertiary, textAlign = TextAlign.Center, maxLines = 1)
+                        Text(if (v > 0) compact(v) else "", style = Nd.value(10.sp), color = if (last) c.text else c.textSecondary, textAlign = TextAlign.Center, maxLines = 1)
                         Spacer(Modifier.height(4.dp))
                         DotColumn(if (v > 0) frac else 0f, lit = if (last) c.text else c.textSecondary)
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                Text(label.uppercase(), style = Nd.label(10.sp), color = if (last) c.text else c.textTertiary)
+                Text(label, style = Nd.body(11.sp), color = if (last) c.text else c.textSecondary)
             }
         }
     }
@@ -178,7 +178,7 @@ private fun DotColumn(fraction: Float, lit: androidx.compose.ui.graphics.Color) 
         for (r in 0 until rows) for (k in 0 until cols) {
             val on = r < litRows
             val y = size.height - d / 2 - r * step
-            drawCircle(if (on) lit else Nd.DimDot, if (on) d / 2 else d / 2 * 0.6f, androidx.compose.ui.geometry.Offset(x0 + k * step, y))
+            drawCircle(if (on) lit else Nd.DotOff, d / 2, androidx.compose.ui.geometry.Offset(x0 + k * step, y))
         }
     }
 }

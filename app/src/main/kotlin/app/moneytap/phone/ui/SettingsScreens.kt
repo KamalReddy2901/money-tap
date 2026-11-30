@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -67,17 +66,13 @@ fun SettingsScreen(vm: AppViewModel, go: (Dest) -> Unit) {
     }
 
     LazyColumn(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { Text("SETTINGS", style = app.moneytap.brand.Nd.dot(30.sp), color = c.text) }
+        item { ScreenTitle("Settings") }
         item {
             Card(padding = PaddingValues(horizontal = 18.dp, vertical = 6.dp)) {
                 SettingRow("Automatic detection", if (s.smsDetection || s.notificationDetection) "On · Axis Bank alerts" else "Off", onClick = { go(Dest.Detection) }) { Chevron() }
-                HorizontalDivider(color = c.outline)
                 SettingRow("Budgets", listOfNotNull(s.monthlyBudgetPaise?.let { "Month ${rupees(it)}" }, s.dailyTargetPaise?.let { "Day ${rupees(it)}" }).joinToString(" · ").ifBlank { "None set" }, onClick = { go(Dest.Budgets) }) { Chevron() }
-                HorizontalDivider(color = c.outline)
                 SettingRow("Categories", "Add, rename, reorder", onClick = { go(Dest.Categories) }) { Chevron() }
-                HorizontalDivider(color = c.outline)
                 SettingRow("Quick-add presets", "Shortcuts for the watch and phone", onClick = { go(Dest.Presets) }) { Chevron() }
-                HorizontalDivider(color = c.outline)
                 SettingRow("Remembered merchants", "Suggested categories and trusted merchants", onClick = { go(Dest.Merchants) }) { Chevron() }
             }
         }
@@ -101,7 +96,7 @@ fun SettingsScreen(vm: AppViewModel, go: (Dest) -> Unit) {
             }
         }
         item {
-            Text("Money Tap 1.1 · Stores everything on this phone. No internet permission, no ads, no analytics. Times are Indian Standard Time.",
+            Text("Money Tap 1.2 · Stores everything on this phone. No internet permission, no ads, no analytics. Times are Indian Standard Time.",
                 color = c.textTertiary, fontSize = 12.sp)
         }
     }
@@ -147,7 +142,7 @@ fun SettingsScreen(vm: AppViewModel, go: (Dest) -> Unit) {
 }
 
 @Composable
-fun Chevron() = Text("›", color = Mt.colors.textTertiary, style = app.moneytap.brand.Nd.label(20.sp))
+fun Chevron() = Text("›", color = Mt.colors.textSecondary, style = app.moneytap.brand.Nd.title(20.sp))
 
 @Composable
 fun DetectionScreen(vm: AppViewModel, onBack: () -> Unit) {
@@ -214,7 +209,7 @@ fun DetectionScreen(vm: AppViewModel, onBack: () -> Unit) {
             }
             if (s.unrecognisedBankMessages > 0) item {
                 Text("${s.unrecognisedBankMessages} Axis Bank message${if (s.unrecognisedBankMessages == 1) " was" else "s were"} in a format Money Tap doesn't know yet (for example credits or card spends). They were not recorded. Share a redacted copy to add support.",
-                    color = c.amber, fontSize = 12.sp)
+                    color = c.textSecondary, fontSize = 12.sp)
             }
             item {
                 Text("What is never done: no OTPs, passwords or personal chats are read or kept; message text is never stored, logged or sent anywhere; Money Tap has no internet permission. You can turn this off at any time, and revoke the permission in Android settings.",
@@ -279,7 +274,7 @@ fun CategoriesScreen(vm: AppViewModel, onBack: () -> Unit) {
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(cat.name, color = if (cat.archived) c.textTertiary else c.text, fontSize = 15.sp)
-                        if (cat.archived) Text("HIDDEN", style = app.moneytap.brand.Nd.label(10.sp), color = c.textTertiary)
+                        if (cat.archived) Text("Hidden", style = app.moneytap.brand.Nd.body(12.sp), color = c.textSecondary)
                     }
                     TextButton(enabled = i > 0, onClick = { vm.reorderCategories(cats.toMutableList().apply { add(i - 1, removeAt(i)) }) }) { Text("↑") }
                     TextButton(enabled = i < cats.lastIndex, onClick = { vm.reorderCategories(cats.toMutableList().apply { add(i + 1, removeAt(i)) }) }) { Text("↓") }
@@ -378,7 +373,7 @@ fun MerchantsScreen(vm: AppViewModel, onBack: () -> Unit) {
 fun OnboardingScreen(vm: AppViewModel, onDone: () -> Unit) {
     val c = Mt.colors
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item { Spacer(Modifier.height(24.dp)); Text("MONEY TAP", style = app.moneytap.brand.Nd.dot(44.sp), color = c.text) }
+        item { Spacer(Modifier.height(24.dp)); Text("MONEY TAP", style = app.moneytap.brand.Nd.hero(44.sp), color = c.text) }
         item { Text("Know where your money goes, without the typing.", color = c.text, fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Medium) }
         item {
             Card {

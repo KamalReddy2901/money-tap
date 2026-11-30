@@ -1,8 +1,6 @@
 package app.moneytap.phone.ui
 
 import app.moneytap.brand.Nd
-import app.moneytap.brand.dotGrid
-import app.moneytap.brand.tick
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
@@ -125,10 +123,10 @@ class MainActivity : FragmentActivity() {
 @Composable
 private fun LockScreen(onUnlock: () -> Unit) {
     val c = Mt.colors
-    Box(Modifier.fillMaxSize().background(c.background).dotGrid(), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(c.background), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("LOCKED", style = Nd.dot(40.sp), color = c.text)
-            Text("MONEY TAP", style = Nd.label(11.sp), color = c.textTertiary, modifier = Modifier.padding(top = 4.dp))
+            SectionLabel("Money Tap")
+            Text("LOCKED", style = Nd.hero(40.sp), color = c.text, modifier = Modifier.padding(top = 6.dp))
             PillButton("Unlock", onUnlock, modifier = Modifier.padding(top = 24.dp))
         }
     }
@@ -171,7 +169,7 @@ private fun App(vm: AppViewModel, pendingDest: String?, consumeDest: () -> Unit)
             if (isTab) DotTabBar(current, onSelect = { tab(it) })
         },
     ) { pad ->
-        Column(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding()).background(c.background).dotGrid()) {
+        Column(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding()).background(c.background)) {
             Box(Modifier.statusBarsPadding())
             if (s.demoMode) DemoBanner()
             Box(Modifier.weight(1f)) {
@@ -195,25 +193,25 @@ private fun App(vm: AppViewModel, pendingDest: String?, consumeDest: () -> Unit)
     }
 }
 
-/** Bottom tabs: mono caps, the active one lit white with a dot above it. */
+/** Bottom tabs: the active one is inverted (white pill, black label). No haptic: navigation isn't a meaningful moment. */
 @Composable
 private fun DotTabBar(current: Dest, onSelect: (Dest) -> Unit) {
     val c = Mt.colors
-    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     androidx.compose.foundation.layout.Row(
-        Modifier.fillMaxWidth().background(c.background).border(width = 1.dp, color = c.outline, shape = androidx.compose.ui.graphics.RectangleShape)
-            .navigationBarsPadding().padding(vertical = 8.dp),
+        Modifier.fillMaxWidth().background(c.background).navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
     ) {
         listOf(Dest.Home to "Home", Dest.History to "History", Dest.Insights to "Insights", Dest.Settings to "Settings").forEach { (d, label) ->
             val on = current == d
-            Column(
-                Modifier.weight(1f).clickable(role = androidx.compose.ui.semantics.Role.Tab) { if (!on) { haptics.tick(); onSelect(d) } }
-                    .semantics { selected = on }.padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+            val bg by androidx.compose.animation.animateColorAsState(if (on) c.text else androidx.compose.ui.graphics.Color.Transparent, Nd.Motion.standard(), label = "tab")
+            val fg by androidx.compose.animation.animateColorAsState(if (on) c.background else c.textSecondary, Nd.Motion.standard(), label = "tabText")
+            Box(
+                Modifier.weight(1f).height(48.dp).clip(CircleShape).background(bg)
+                    .clickable(role = androidx.compose.ui.semantics.Role.Tab) { if (!on) onSelect(d) }
+                    .semantics { selected = on },
+                contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.size(5.dp).clip(CircleShape).background(if (on) c.text else androidx.compose.ui.graphics.Color.Transparent))
-                Spacer(Modifier.height(6.dp))
-                Text(label.uppercase(), style = Nd.label(11.sp, bold = on), color = if (on) c.text else c.textTertiary)
+                Text(label, style = Nd.body(13.sp, androidx.compose.ui.text.font.FontWeight.Medium), color = fg)
             }
         }
     }

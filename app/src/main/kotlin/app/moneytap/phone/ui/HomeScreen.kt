@@ -36,9 +36,9 @@ fun HomeScreen(vm: AppViewModel, onAdd: () -> Unit, onOpen: (String) -> Unit, on
     Box(Modifier.fillMaxSize()) {
         LazyColumn(contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
-                Text(DateTimeFormatter.ofPattern("EEEE, d MMMM").format(IndiaTime.dateOf(now)).uppercase(), style = Nd.label(11.sp), color = c.textTertiary)
+                SectionLabel(DateTimeFormatter.ofPattern("EEEE, d MMMM").format(IndiaTime.dateOf(now)))
                 Spacer(Modifier.height(2.dp))
-                Text("MONEY TAP", style = Nd.dot(30.sp), color = c.text)
+                ScreenTitle("Money Tap")
             }
             val ui = d ?: return@LazyColumn
             item {
@@ -53,7 +53,7 @@ fun HomeScreen(vm: AppViewModel, onAdd: () -> Unit, onOpen: (String) -> Unit, on
                                 BudgetMath.Level.OVER -> "${rupees(-ui.dailyTarget.remainingPaise!!)} over your daily target"
                                 else -> "${rupees(ui.dailyTarget.remainingPaise!!)} left of your ${rupees(ui.dailyTarget.limitPaise!!)} daily target"
                             }
-                            Text(sub, color = if (ui.dailyTarget.level == BudgetMath.Level.OVER) c.red else c.textSecondary, fontSize = 13.sp)
+                            Text(sub, style = Nd.body(13.sp), color = if (ui.dailyTarget.level == BudgetMath.Level.OVER) c.text else c.textSecondary)
                         }
                         if (ui.dailyTarget.level != BudgetMath.Level.NONE) BudgetRing(ui.dailyTarget)
                     }
@@ -62,10 +62,10 @@ fun HomeScreen(vm: AppViewModel, onAdd: () -> Unit, onOpen: (String) -> Unit, on
             if (ui.needsReview > 0) item {
                 Card(onClick = onReview) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Pill("Review", c.red)
+                        app.moneytap.brand.StatusDot()
                         Spacer(Modifier.width(10.dp))
                         Text("${ui.needsReview} detected payment${if (ui.needsReview == 1) "" else "s"} to check", color = c.text, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                        Text("›", color = c.textSecondary, style = Nd.label(20.sp))
+                        Text("›", color = c.textSecondary, style = Nd.title(20.sp))
                     }
                     Text("Not counted in totals until you confirm.", color = c.textSecondary, fontSize = 12.sp)
                 }
@@ -79,16 +79,16 @@ fun HomeScreen(vm: AppViewModel, onAdd: () -> Unit, onOpen: (String) -> Unit, on
                             BigAmount(ui.month.netSpentPaise, AmountLarge)
                             if (ui.month.refundedPaise > 0) Text("after ${rupees(ui.month.refundedPaise)} in refunds", color = c.textSecondary, fontSize = 12.sp)
                         }
-                        if (ui.monthBudget.level != BudgetMath.Level.NONE) BudgetRing(ui.monthBudget, size = 64.dp, dots = 28)
+                        if (ui.monthBudget.level != BudgetMath.Level.NONE) BudgetRing(ui.monthBudget, size = 64.dp, dots = 32)
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                         Stat("Average / day", wholeRupees(ui.averagePerDay))
                         when (ui.monthBudget.level) {
                             BudgetMath.Level.NONE -> Stat("Budget", "Not set")
-                            BudgetMath.Level.OVER -> Stat("Over budget", rupees(-ui.monthBudget.remainingPaise!!), c.red)
+                            BudgetMath.Level.OVER -> Stat("Over budget", rupees(-ui.monthBudget.remainingPaise!!))
                             else -> {
-                                Stat("Left", rupees(ui.monthBudget.remainingPaise!!), if (ui.monthBudget.level == BudgetMath.Level.WARNING) c.amber else c.text)
+                                Stat("Left", rupees(ui.monthBudget.remainingPaise!!))
                                 ui.paceRemainingPerDay?.let { Stat("Pace / day", rupees(it)) }
                             }
                         }
@@ -135,7 +135,7 @@ fun HomeScreen(vm: AppViewModel, onAdd: () -> Unit, onOpen: (String) -> Unit, on
 @Composable
 private fun Stat(label: String, value: String, color: androidx.compose.ui.graphics.Color = Mt.colors.text) {
     Column {
-        Text(label.uppercase(), style = Nd.label(10.sp), color = Mt.colors.textTertiary)
+        SectionLabel(label)
         Text(value, style = AmountRow.copy(fontSize = 15.sp), color = color)
     }
 }

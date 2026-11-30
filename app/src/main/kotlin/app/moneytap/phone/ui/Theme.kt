@@ -14,8 +14,8 @@ import androidx.compose.ui.unit.sp
 import app.moneytap.brand.Nd
 
 /**
- * Money Tap palette, Nothing style: black, white and greys. `accent` is white (primary actions),
- * and red is reserved for anything that needs attention: review, over budget, failures, delete.
+ * Money Tap palette, Nothing OS 5.0: true black, #1B1B1B surfaces, white at 100/50% for text, a 12% hairline.
+ * `mint` is the inverted active/primary colour (white, with black content). Red is a rare signal.
  */
 @Immutable
 data class MtColors(
@@ -26,7 +26,7 @@ data class MtColors(
     val text: Color,
     val textSecondary: Color,
     val textTertiary: Color,
-    /** Primary action colour (white pill). Kept under its old name so screens didn't need rewiring. */
+    /** Primary/active colour (white). Kept under its old name so screens didn't need rewiring. */
     val mint: Color,
     val onMint: Color,
     /** Warnings use the same red as errors: one attention colour. */
@@ -38,10 +38,10 @@ val DarkMt = MtColors(
     background = Nd.Black,
     surface = Nd.Surface,
     surfaceHigh = Nd.SurfaceHigh,
-    outline = Nd.Outline,
+    outline = Nd.Hairline,
     text = Nd.White,
     textSecondary = Nd.Secondary,
-    textTertiary = Nd.Tertiary,
+    textTertiary = Nd.Secondary,
     mint = Nd.White,
     onMint = Nd.Black,
     amber = Nd.Red,
@@ -54,30 +54,27 @@ object Mt {
     val colors: MtColors @Composable get() = LocalMt.current
 }
 
-private const val TNUM = "tnum, lnum"
+/** The one dot-matrix hero numeral per screen. Use through [BigAmount] so ₹ renders. */
+val AmountHero = Nd.hero(54.sp)
+/** Secondary large figures: Geist Mono. */
+val AmountLarge = Nd.value(28.sp)
+val AmountRow = Nd.value(15.sp)
+/** Uppercase kicker. */
+val Eyebrow = Nd.kicker(11.sp)
 
-/** Dot-matrix hero numbers. Pass text through [app.moneytap.brand.dotAmount] so ₹ renders. */
-val AmountHero = Nd.dot(54.sp)
-val AmountLarge = Nd.dot(34.sp)
-/** List amounts stay monospaced for alignment and small-size legibility. */
-val AmountRow = TextStyle(fontFamily = Nd.Mono, fontSize = 15.sp, fontFeatureSettings = TNUM)
-val Eyebrow = Nd.label(11.sp)
-
-private val Body = Nd.Grotesk
 private val NdTypography = Typography().let { t ->
-    fun TextStyle.g() = copy(fontFamily = Body)
+    fun TextStyle.g() = copy(fontFamily = Nd.Sans)
     Typography(
         displayLarge = t.displayLarge.g(), displayMedium = t.displayMedium.g(), displaySmall = t.displaySmall.g(),
         headlineLarge = t.headlineLarge.g(), headlineMedium = t.headlineMedium.g(), headlineSmall = t.headlineSmall.g(),
-        titleLarge = t.titleLarge.g(), titleMedium = t.titleMedium.g().copy(fontWeight = FontWeight.Medium), titleSmall = t.titleSmall.g(),
+        titleLarge = t.titleLarge.g().copy(fontWeight = FontWeight.SemiBold), titleMedium = t.titleMedium.g().copy(fontWeight = FontWeight.Medium), titleSmall = t.titleSmall.g(),
         bodyLarge = t.bodyLarge.g(), bodyMedium = t.bodyMedium.g(), bodySmall = t.bodySmall.g(),
-        labelLarge = t.labelLarge.copy(fontFamily = Nd.Mono, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp),
-        labelMedium = t.labelMedium.copy(fontFamily = Nd.Mono, letterSpacing = 1.sp),
-        labelSmall = t.labelSmall.copy(fontFamily = Nd.Mono, letterSpacing = 1.sp),
+        labelLarge = t.labelLarge.g().copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+        labelMedium = t.labelMedium.g(), labelSmall = t.labelSmall.g(),
     )
 }
 
-/** Always dark: the Nothing look is black-first, and it saves power on OLED. */
+/** Always dark: Nothing OS is black-first, and it saves power on OLED. */
 @Composable
 fun MoneyTapTheme(content: @Composable () -> Unit) {
     val mt = DarkMt
@@ -87,7 +84,7 @@ fun MoneyTapTheme(content: @Composable () -> Unit) {
         surfaceContainer = mt.surface, surfaceContainerHigh = mt.surfaceHigh, surfaceContainerHighest = mt.surfaceHigh,
         surfaceContainerLow = mt.surface, surfaceContainerLowest = mt.background, outline = mt.outline, outlineVariant = mt.outline,
         error = mt.red, onError = Nd.White, secondaryContainer = mt.surfaceHigh, onSecondaryContainer = mt.text,
-        secondary = mt.textSecondary, onSecondary = mt.background, tertiary = mt.red, surfaceTint = Color.Transparent,
+        secondary = mt.textSecondary, onSecondary = mt.background, tertiary = mt.text, surfaceTint = Color.Transparent,
     )
     CompositionLocalProvider(LocalMt provides mt) {
         MaterialTheme(colorScheme = scheme, typography = NdTypography, content = content)

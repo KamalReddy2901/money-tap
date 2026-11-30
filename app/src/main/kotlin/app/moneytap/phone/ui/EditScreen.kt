@@ -74,7 +74,7 @@ fun mtChipColors() = FilterChipDefaults.filterChipColors(
 fun MtChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, colors: androidx.compose.material3.SelectableChipColors = mtChipColors(), modifier: Modifier = Modifier) {
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     FilterChip(
-        selected = selected, onClick = { haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick); onClick() },
+        selected = selected, onClick = { app.moneytap.brand.Haptic.tick(haptics); onClick() },
         label = label, modifier = modifier, shape = androidx.compose.foundation.shape.RoundedCornerShape(50), colors = colors,
         border = FilterChipDefaults.filterChipBorder(enabled = true, selected = selected, borderColor = Mt.colors.outline, selectedBorderColor = Mt.colors.mint),
     )
@@ -84,7 +84,7 @@ fun MtChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit
 fun ScreenHeader(title: String, onBack: () -> Unit, action: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         TextAction("‹ Back", onBack, color = Mt.colors.textSecondary)
-        Text(title.uppercase(), style = app.moneytap.brand.Nd.dot(22.sp), color = Mt.colors.text, maxLines = 1,
+        Text(title, style = app.moneytap.brand.Nd.title(20.sp), color = Mt.colors.text, maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 4.dp))
         action?.invoke()
     }

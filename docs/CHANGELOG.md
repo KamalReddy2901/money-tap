@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0 (2026-11-30)
+Brought in line with Nothing OS 5.0 (from Kamal's two OS 5.0 research reports). versionCode 120. No data, permission or behaviour changes; installs over 1.0 and 1.1 and keeps the ledger.
+
+### Changed
+- Type: Geist for all text and Geist Mono for numbers, replacing Space Grotesk and Space Mono. Doto is used for one hero numeral per screen only. Uppercase only for small +0.10em kickers at 50% white; titles, buttons and tabs are sentence case.
+- Colour: #000000 background, #1B1B1B surfaces, white at 100% and 50%, 12% white hairline, no shadows or gradients. Red is #D71921 and appears at most a couple of times per screen (review, over budget, destructive); it marks with a dot or ring and the text next to it stays white.
+- Active states invert: primary buttons, selected chips, the active tab and switches that are on are white with black content. Primary buttons are never red.
+- Dots encode data only: the decorative background grid is gone. Rings are 48 same-size dots (lit 100%, unlit 14%); a breathing dot shows items waiting for the phone; saving flashes the full ring.
+- Motion uses 100/200/300ms with one non-bouncy curve. Haptics only at meaningful moments: click on save and confirm, tick on selection and toggles, heavy click on destructive actions. Navigation taps no longer buzz.
+- Watch: lists use TransformingLazyColumn, so items morph at the round edge. Primary actions (Add expense, Save, Next) stay visible on open rather than in an edge button that only appears after scrolling. Layouts are checked at Google's 192dp minimum as well as 225dp. Settings rows and toggles have 48dp touch targets on the phone.
+- The watch app doesn't run in ambient mode, so the system watch face takes over when the screen dims.
+
+
 ## 1.1.0 (2026-11-30)
 Nothing-style visual pass on phone and watch, shared with Kamal's other wrist apps. versionCode 110. No data, permission or behaviour changes; installs over 1.0 and keeps the ledger.
 

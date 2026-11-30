@@ -28,7 +28,6 @@ import app.moneytap.wear.ui.HomeScreen
 import app.moneytap.wear.ui.KeypadScreen
 import app.moneytap.wear.ui.MoneyTapWearTheme
 import app.moneytap.wear.ui.SavedScreen
-import app.moneytap.brand.dotGrid
 import org.junit.Assume.assumeTrue
 import androidx.compose.ui.unit.dp
 import org.junit.Rule
@@ -58,7 +57,7 @@ class WatchScreenshotTest {
         compose.setContent {
             MoneyTapWearTheme {
                 Box(Modifier.fillMaxSize().clip(CircleShape).background(Color.Black)) {
-                    AppScaffold(modifier = Modifier.dotGrid(spacing = 12.dp)) { content() }
+                    AppScaffold { content() }
                 }
             }
         }
@@ -71,6 +70,12 @@ class WatchScreenshotTest {
     @Test fun home() = shoot("watch-home") { HomeScreen(snap, {}, {}, {}, {}) }
     @Test fun keypad() = shoot("watch-keypad") { KeypadScreen(Draft().apply { paise = 4000 }) {} }
     @Test fun category() = shoot("watch-category") { CategoryScreen(Draft().apply { paise = 4000; categoryId = "transport" }, snap) {} }
+    // Google's smallest round baseline: everything must still fit and stay tappable at 192dp.
+    @Test @Config(qualifiers = "w192dp-h192dp-round-night-xhdpi") fun home192() = shoot("watch-home-192") { HomeScreen(snap, {}, {}, {}, {}) }
+    @Test @Config(qualifiers = "w192dp-h192dp-round-night-xhdpi") fun keypad192() = shoot("watch-keypad-192") { KeypadScreen(Draft().apply { paise = 4000 }) {} }
+    @Test @Config(qualifiers = "w192dp-h192dp-round-night-xhdpi") fun confirm192() = shoot("watch-confirm-192") {
+        ConfirmScreen(Draft().apply { paise = 8000; categoryId = "food"; note = "Lunch"; fromVoice = true }, snap, {}, {}) {}
+    }
     @Test fun saved() = shoot("watch-saved") { SavedScreen(snap) {} }
     @Test fun confirm() = shoot("watch-confirm") {
         ConfirmScreen(Draft().apply { paise = 8000; categoryId = "food"; note = "Lunch"; fromVoice = true }, snap, {}, {}) {}

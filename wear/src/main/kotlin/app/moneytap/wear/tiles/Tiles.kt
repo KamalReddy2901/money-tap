@@ -31,13 +31,13 @@ import app.moneytap.wear.ui.WearMainActivity
 import app.moneytap.wear.wearApp
 import com.google.common.util.concurrent.ListenableFuture
 
-// Nothing-style palette (matches app.moneytap.brand.Nd). Tiles can't load custom fonts, so labels use letter spacing instead.
+// Nothing OS 5.0 palette (matches app.moneytap.brand.Nd). Tiles can't load custom fonts; kickers use letter spacing.
 private const val WHITE = 0xFFFFFFFF.toInt()
 private const val BLACK = 0xFF000000.toInt()
-private const val SECONDARY = 0xFFA8A8A8.toInt()
-private const val RED = 0xFFE8222C.toInt()
-private const val DIM_DOT = 0xFF333333.toInt()
-private const val CHIP = 0xFF1A1A1A.toInt()
+private const val SECONDARY = 0x80FFFFFF.toInt()
+private const val RED = 0xFFD71921.toInt()
+private const val DOT_OFF = 0x24FFFFFF
+private const val CHIP = 0xFF1B1B1B.toInt()
 
 /** Shared plumbing for the three tiles. Data comes from the watch's cached snapshot (no network, no DB on this path). */
 abstract class MoneyTileService : TileService() {
@@ -88,7 +88,7 @@ internal fun chip(context: Context, id: String, label: String, route: String?, p
                     .setCorner(ModifiersBuilders.Corner.Builder().setRadius(dp(20f)).build()).build())
                 .build(),
         )
-        .addContent(text(label, 13f, if (primary) BLACK else WHITE, bold = true, label = true))
+        .addContent(text(label, 14f, if (primary) BLACK else WHITE, bold = true))
         .build()
 
 internal fun spacer(h: Float): LayoutElement = Spacer.Builder().setHeight(dp(h)).build()
@@ -97,25 +97,25 @@ internal fun spacer(h: Float): LayoutElement = Spacer.Builder().setHeight(dp(h))
  * Glyph-style ring of dots around the bezel. Lit dots are white; at warning the leading dot is red,
  * and past the budget every lit dot is red.
  */
-internal fun ring(fraction: Float, level: BudgetMath.Level, dots: Int = 40): LayoutElement {
+internal fun ring(fraction: Float, level: BudgetMath.Level, dots: Int = 48): LayoutElement {
     val f = fraction.coerceIn(0f, 1f)
     val lit = if (f <= 0f) 0 else Math.round(f * dots).coerceIn(1, dots)
     val step = 360f / dots
-    val dot = 1.2f
+    val dot = 1.0f
     val arc = Arc.Builder().setAnchorAngle(degrees(-dot / 2)).setAnchorType(LayoutElementBuilders.ARC_ANCHOR_START)
     for (i in 0 until dots) {
         val color = when {
-            i >= lit -> DIM_DOT
+            i >= lit -> DOT_OFF
             level == BudgetMath.Level.OVER -> RED
             level == BudgetMath.Level.WARNING && i == lit - 1 -> RED
             else -> WHITE
         }
         arc.addContent(
-            ArcLine.Builder().setLength(degrees(dot)).setThickness(dp(if (i < lit) 5f else 3.5f)).setColor(argb(color))
+            ArcLine.Builder().setLength(degrees(dot)).setThickness(dp(4f)).setColor(argb(color))
                 .setStrokeCap(LayoutElementBuilders.StrokeCapProp.Builder().setValue(LayoutElementBuilders.STROKE_CAP_ROUND).build())
                 .build(),
         )
-        arc.addContent(LayoutElementBuilders.ArcSpacer.Builder().setLength(degrees(step - dot)).setThickness(dp(5f)).build())
+        arc.addContent(LayoutElementBuilders.ArcSpacer.Builder().setLength(degrees(step - dot)).setThickness(dp(4f)).build())
     }
     return Box.Builder().setWidth(expand()).setHeight(expand())
         .setModifiers(ModifiersBuilders.Modifiers.Builder().setPadding(ModifiersBuilders.Padding.Builder().setAll(dp(4f)).build()).build())
@@ -123,7 +123,7 @@ internal fun ring(fraction: Float, level: BudgetMath.Level, dots: Int = 40): Lay
 }
 
 internal fun levelColor(level: BudgetMath.Level) = when (level) {
-    BudgetMath.Level.OVER, BudgetMath.Level.WARNING -> RED
+    BudgetMath.Level.OVER, BudgetMath.Level.WARNING -> WHITE
     else -> SECONDARY
 }
 
@@ -135,9 +135,9 @@ class DailyTileService : MoneyTileService() {
             .addContent(text("Today", 11f, SECONDARY, label = true))
             .addContent(text(amount(s.todayPaise, s.hideAmounts), 30f, WHITE, bold = true))
         when {
-            status.level == BudgetMath.Level.NONE -> col.addContent(text(if (s.waitingCount > 0) "${s.waitingCount} waiting for phone" else "Money Tap", 11f, SECONDARY, label = true))
+            status.level == BudgetMath.Level.NONE -> col.addContent(text(if (s.waitingCount > 0) "${s.waitingCount} waiting for phone" else "Money Tap", 12f, SECONDARY))
             s.hideAmounts -> col.addContent(text("${status.usedPermille!! / 10}% of target", 12f, levelColor(status.level)))
-            status.level == BudgetMath.Level.OVER -> col.addContent(text("${RupeeFormat.format(-status.remainingPaise!!)} over", 12f, RED))
+            status.level == BudgetMath.Level.OVER -> col.addContent(text("${RupeeFormat.format(-status.remainingPaise!!)} over", 12f, WHITE))
             else -> col.addContent(text("${RupeeFormat.format(status.remainingPaise!!)} left", 12f, levelColor(status.level)))
         }
         col.addContent(spacer(10f)).addContent(chip(context, "add", "+ Add", "keypad", primary = true, width = 104f))
@@ -179,10 +179,10 @@ class MonthTileService : MoneyTileService() {
             .addContent(text(amount(s.monthPaise, s.hideAmounts), 26f, WHITE, bold = true))
         when (status.level) {
             BudgetMath.Level.NONE -> col.addContent(text("No monthly budget", 12f, SECONDARY))
-            BudgetMath.Level.OVER -> col.addContent(text(if (s.hideAmounts) "Over budget" else "${RupeeFormat.format(-status.remainingPaise!!)} over budget", 12f, RED))
+            BudgetMath.Level.OVER -> col.addContent(text(if (s.hideAmounts) "Over budget" else "${RupeeFormat.format(-status.remainingPaise!!)} over budget", 12f, WHITE))
             else -> col.addContent(text(if (s.hideAmounts) "${status.usedPermille!! / 10}% used" else "${RupeeFormat.format(status.remainingPaise!!)} left", 12f, levelColor(status.level)))
         }
-        if (s.needsReview > 0) col.addContent(spacer(6f)).addContent(text("• ${s.needsReview} to review", 11f, RED, label = true))
+        if (s.needsReview > 0) col.addContent(spacer(6f)).addContent(text("${s.needsReview} to review on phone", 12f, WHITE))
         val root = Box.Builder().setWidth(expand()).setHeight(expand())
             .setModifiers(ModifiersBuilders.Modifiers.Builder().setClickable(open(context, "open", null)).build())
         root.addContent(ring((status.usedPermille ?: 0) / 1000f, status.level))
