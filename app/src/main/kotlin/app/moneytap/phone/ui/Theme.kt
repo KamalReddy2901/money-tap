@@ -1,20 +1,22 @@
 package app.moneytap.phone.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import app.moneytap.brand.Nd
 
-/** Money Tap palette: OLED near-black, one restrained mint accent, amber/red only when they mean something. */
+/**
+ * Money Tap palette, Nothing style: black, white and greys. `accent` is white (primary actions),
+ * and red is reserved for anything that needs attention: review, over budget, failures, delete.
+ */
 @Immutable
 data class MtColors(
     val background: Color,
@@ -24,38 +26,26 @@ data class MtColors(
     val text: Color,
     val textSecondary: Color,
     val textTertiary: Color,
+    /** Primary action colour (white pill). Kept under its old name so screens didn't need rewiring. */
     val mint: Color,
     val onMint: Color,
+    /** Warnings use the same red as errors: one attention colour. */
     val amber: Color,
     val red: Color,
 )
 
 val DarkMt = MtColors(
-    background = Color(0xFF000000),
-    surface = Color(0xFF0F1211),
-    surfaceHigh = Color(0xFF181C1A),
-    outline = Color(0xFF262B29),
-    text = Color(0xFFF4F6F5),
-    textSecondary = Color(0xFFA3ADA8), // 8.9:1 on black
-    textTertiary = Color(0xFF79847F),  // 5.3:1 on black
-    mint = Color(0xFF5FE0AE),
-    onMint = Color(0xFF00281A),
-    amber = Color(0xFFF5B94D),
-    red = Color(0xFFFF7A70),
-)
-
-val LightMt = MtColors(
-    background = Color(0xFFF6F7F6),
-    surface = Color(0xFFFFFFFF),
-    surfaceHigh = Color(0xFFEEF1EF),
-    outline = Color(0xFFDDE2DF),
-    text = Color(0xFF0B0E0D),
-    textSecondary = Color(0xFF4D5652),
-    textTertiary = Color(0xFF6B746F),
-    mint = Color(0xFF0B8A5F),
-    onMint = Color(0xFFFFFFFF),
-    amber = Color(0xFFA86500),
-    red = Color(0xFFC6352B),
+    background = Nd.Black,
+    surface = Nd.Surface,
+    surfaceHigh = Nd.SurfaceHigh,
+    outline = Nd.Outline,
+    text = Nd.White,
+    textSecondary = Nd.Secondary,
+    textTertiary = Nd.Tertiary,
+    mint = Nd.White,
+    onMint = Nd.Black,
+    amber = Nd.Red,
+    red = Nd.Red,
 )
 
 val LocalMt = staticCompositionLocalOf { DarkMt }
@@ -64,35 +54,42 @@ object Mt {
     val colors: MtColors @Composable get() = LocalMt.current
 }
 
-private val tnum = "tnum, lnum"
+private const val TNUM = "tnum, lnum"
 
-val AmountHero = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 48.sp, letterSpacing = (-1.5).sp, fontFeatureSettings = tnum)
-val AmountLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, letterSpacing = (-0.6).sp, fontFeatureSettings = tnum)
-val AmountRow = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 16.sp, fontFeatureSettings = tnum)
-val Eyebrow = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 12.sp, letterSpacing = 1.2.sp)
+/** Dot-matrix hero numbers. Pass text through [app.moneytap.brand.dotAmount] so ₹ renders. */
+val AmountHero = Nd.dot(54.sp)
+val AmountLarge = Nd.dot(34.sp)
+/** List amounts stay monospaced for alignment and small-size legibility. */
+val AmountRow = TextStyle(fontFamily = Nd.Mono, fontSize = 15.sp, fontFeatureSettings = TNUM)
+val Eyebrow = Nd.label(11.sp)
 
+private val Body = Nd.Grotesk
+private val NdTypography = Typography().let { t ->
+    fun TextStyle.g() = copy(fontFamily = Body)
+    Typography(
+        displayLarge = t.displayLarge.g(), displayMedium = t.displayMedium.g(), displaySmall = t.displaySmall.g(),
+        headlineLarge = t.headlineLarge.g(), headlineMedium = t.headlineMedium.g(), headlineSmall = t.headlineSmall.g(),
+        titleLarge = t.titleLarge.g(), titleMedium = t.titleMedium.g().copy(fontWeight = FontWeight.Medium), titleSmall = t.titleSmall.g(),
+        bodyLarge = t.bodyLarge.g(), bodyMedium = t.bodyMedium.g(), bodySmall = t.bodySmall.g(),
+        labelLarge = t.labelLarge.copy(fontFamily = Nd.Mono, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp),
+        labelMedium = t.labelMedium.copy(fontFamily = Nd.Mono, letterSpacing = 1.sp),
+        labelSmall = t.labelSmall.copy(fontFamily = Nd.Mono, letterSpacing = 1.sp),
+    )
+}
+
+/** Always dark: the Nothing look is black-first, and it saves power on OLED. */
 @Composable
 fun MoneyTapTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
-    val mt = if (dark) DarkMt else LightMt
-    val scheme = if (dark) {
-        darkColorScheme(
-            primary = mt.mint, onPrimary = mt.onMint, background = mt.background, onBackground = mt.text,
-            surface = mt.surface, onSurface = mt.text, surfaceVariant = mt.surfaceHigh, onSurfaceVariant = mt.textSecondary,
-            surfaceContainer = mt.surface, surfaceContainerHigh = mt.surfaceHigh, surfaceContainerHighest = mt.surfaceHigh,
-            surfaceContainerLow = mt.surface, outline = mt.outline, outlineVariant = mt.outline, error = mt.red,
-            secondaryContainer = mt.surfaceHigh, onSecondaryContainer = mt.text,
-        )
-    } else {
-        lightColorScheme(
-            primary = mt.mint, onPrimary = mt.onMint, background = mt.background, onBackground = mt.text,
-            surface = mt.surface, onSurface = mt.text, surfaceVariant = mt.surfaceHigh, onSurfaceVariant = mt.textSecondary,
-            surfaceContainer = mt.surface, surfaceContainerHigh = mt.surfaceHigh, surfaceContainerHighest = mt.surfaceHigh,
-            surfaceContainerLow = mt.surface, outline = mt.outline, outlineVariant = mt.outline, error = mt.red,
-            secondaryContainer = mt.surfaceHigh, onSecondaryContainer = mt.text,
-        )
-    }
-    androidx.compose.runtime.CompositionLocalProvider(LocalMt provides mt) {
-        MaterialTheme(colorScheme = scheme, typography = Typography(), content = content)
+    val mt = DarkMt
+    val scheme = darkColorScheme(
+        primary = mt.mint, onPrimary = mt.onMint, background = mt.background, onBackground = mt.text,
+        surface = mt.surface, onSurface = mt.text, surfaceVariant = mt.surfaceHigh, onSurfaceVariant = mt.textSecondary,
+        surfaceContainer = mt.surface, surfaceContainerHigh = mt.surfaceHigh, surfaceContainerHighest = mt.surfaceHigh,
+        surfaceContainerLow = mt.surface, surfaceContainerLowest = mt.background, outline = mt.outline, outlineVariant = mt.outline,
+        error = mt.red, onError = Nd.White, secondaryContainer = mt.surfaceHigh, onSecondaryContainer = mt.text,
+        secondary = mt.textSecondary, onSecondary = mt.background, tertiary = mt.red, surfaceTint = Color.Transparent,
+    )
+    CompositionLocalProvider(LocalMt provides mt) {
+        MaterialTheme(colorScheme = scheme, typography = NdTypography, content = content)
     }
 }

@@ -26,9 +26,11 @@ import app.moneytap.wear.ui.ConfirmScreen
 import app.moneytap.wear.ui.Draft
 import app.moneytap.wear.ui.HomeScreen
 import app.moneytap.wear.ui.KeypadScreen
-import app.moneytap.wear.ui.Mint
-import app.moneytap.wear.ui.OnMint
+import app.moneytap.wear.ui.MoneyTapWearTheme
+import app.moneytap.wear.ui.SavedScreen
+import app.moneytap.brand.dotGrid
 import org.junit.Assume.assumeTrue
+import androidx.compose.ui.unit.dp
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,8 +56,10 @@ class WatchScreenshotTest {
         val out = System.getProperty("screenshots.dir")
         assumeTrue(out != null)
         compose.setContent {
-            MaterialTheme(colorScheme = ColorScheme(primary = Mint, onPrimary = OnMint, background = Color.Black)) {
-                Box(Modifier.fillMaxSize().clip(CircleShape).background(Color.Black)) { AppScaffold { content() } }
+            MoneyTapWearTheme {
+                Box(Modifier.fillMaxSize().clip(CircleShape).background(Color.Black)) {
+                    AppScaffold(modifier = Modifier.dotGrid(spacing = 12.dp)) { content() }
+                }
             }
         }
         compose.waitForIdle()
@@ -67,6 +71,7 @@ class WatchScreenshotTest {
     @Test fun home() = shoot("watch-home") { HomeScreen(snap, {}, {}, {}, {}) }
     @Test fun keypad() = shoot("watch-keypad") { KeypadScreen(Draft().apply { paise = 4000 }) {} }
     @Test fun category() = shoot("watch-category") { CategoryScreen(Draft().apply { paise = 4000; categoryId = "transport" }, snap) {} }
+    @Test fun saved() = shoot("watch-saved") { SavedScreen(snap) {} }
     @Test fun confirm() = shoot("watch-confirm") {
         ConfirmScreen(Draft().apply { paise = 8000; categoryId = "food"; note = "Lunch"; fromVoice = true }, snap, {}, {}) {}
     }

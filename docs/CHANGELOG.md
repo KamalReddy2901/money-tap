@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0 (2026-11-30)
+Nothing-style visual pass on phone and watch, shared with Kamal's other wrist apps. versionCode 110. No data, permission or behaviour changes; installs over 1.0 and keeps the ledger.
+
+### Changed
+- New `:brand` module shared by both apps: Doto (dot-matrix) for amounts and short titles, Space Mono for small uppercase labels, Space Grotesk for body text. Fonts are bundled (SIL OFL, see `brand/licenses/`); nothing is downloaded.
+- Black with a faint dot grid; white, greys and one Nothing red that only marks things needing attention (review, warning or over budget, failed payments, delete).
+- Budget rings are Glyph-style dot rings: lit dots white, the leading dot red at the warning level, all lit dots red past the budget. Category bars and insight charts are drawn in dots.
+- White pill primary buttons, dark pill secondary buttons, pill chips, and a pill switch with a sliding dot. Custom tab bar with mono labels.
+- Category emoji replaced by dot-matrix initials in the app (emoji are still used in notification buttons).
+- Subtle haptics on taps, toggles, keypad keys, save and confirm.
+- Watch tiles use dot rings around the bezel and white pill chips; the watch has a new full-ring "Saved" screen.
+- The phone app is now always dark (the light theme is gone).
+
+
 ## 1.0.0 (2026-11-30)
 First complete build. Phone app (`app.moneytap`) and watch app, versionCode 100.
 

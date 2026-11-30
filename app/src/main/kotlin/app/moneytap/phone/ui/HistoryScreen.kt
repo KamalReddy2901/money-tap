@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,7 +83,7 @@ fun HistoryScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-                Text("History", color = c.text, fontSize = 26.sp)
+                Text("HISTORY", style = app.moneytap.brand.Nd.dot(30.sp), color = c.text)
                 OutlinedTextField(q, { q = it }, placeholder = { Text("Search merchant, note or UPI ref") }, singleLine = true,
                     colors = mtFieldColors(), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
             }
@@ -94,13 +93,13 @@ fun HistoryScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
         item { ChipRow(SourceFilter.entries, source, { it.label }) { source = it } }
         item {
             LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { FilterChip(selected = cat == null, onClick = { cat = null }, label = { Text("All categories") }, colors = mtChipColors()) }
-                items(cats) { ce -> FilterChip(selected = cat == ce.id, onClick = { cat = if (cat == ce.id) null else ce.id }, label = { Text("${ce.glyph} ${ce.name}") }, colors = mtChipColors()) }
+                item { MtChip(selected = cat == null, onClick = { cat = null }, label = { Text("All categories") }, colors = mtChipColors()) }
+                items(cats) { ce -> MtChip(selected = cat == ce.id, onClick = { cat = if (cat == ce.id) null else ce.id }, label = { Text(ce.name) }, colors = mtChipColors()) }
             }
         }
         item {
-            Text("${filtered.size} records · ${rupees(total.netSpentPaise)} net spent" + if (total.needsReviewCount > 0) " · ${total.needsReviewCount} unconfirmed (not counted)" else "",
-                color = c.textSecondary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+            Text(("${filtered.size} records · ${rupees(total.netSpentPaise)} net spent" + if (total.needsReviewCount > 0) " · ${total.needsReviewCount} unconfirmed (not counted)" else "").uppercase(),
+                style = app.moneytap.brand.Nd.label(10.sp), color = c.textSecondary, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         }
         if (filtered.isEmpty()) item { EmptyState("No matches", "Try a different search or filter.") }
         grouped.forEach { (date, list) ->
@@ -111,7 +110,7 @@ fun HistoryScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
                 }
             }
             items(list, key = { it.id }) { t ->
-                Column(Modifier.padding(horizontal = 20.dp)) { TransactionRow(t, byId[t.categoryId]?.name, byId[t.categoryId]?.glyph) { onOpen(t.id) } }
+                Column(Modifier.padding(horizontal = 20.dp)) { TransactionRow(t, byId[t.categoryId]?.name) { onOpen(t.id) } }
             }
         }
     }
@@ -120,7 +119,7 @@ fun HistoryScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
 @Composable
 fun <T> ChipRow(values: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(values) { v -> FilterChip(selected = v == selected, onClick = { onSelect(v) }, label = { Text(label(v)) }, colors = mtChipColors()) }
+        items(values) { v -> MtChip(selected = v == selected, onClick = { onSelect(v) }, label = { Text(label(v)) }, colors = mtChipColors()) }
     }
 }
 
@@ -146,32 +145,31 @@ fun ReviewScreen(vm: AppViewModel, onBack: () -> Unit, onOpen: (String) -> Unit)
                             Text("${istDay(t.occurredAt)}, ${istTime(t.occurredAt)} · ${t.sourceApp ?: t.source.name}" + (t.confidence?.let { " · $it% sure" } ?: ""),
                                 color = c.textSecondary, fontSize = 12.sp)
                         }
-                        Text(rupees(t.amountPaise), style = AmountLarge.copy(fontSize = 22.sp), color = c.text)
+                        BigAmount(t.amountPaise, AmountLarge.copy(fontSize = 26.sp))
                     }
                     val dup = t.possibleDuplicateOf?.let { byId[it] }
                     if (dup != null) {
                         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Pill("POSSIBLE DUPLICATE", c.amber)
+                            Pill("Possible duplicate", c.red)
                         }
                         Text("Matches ${dup.merchant ?: dup.note ?: "an entry"} for ${rupees(dup.amountPaise)} at ${istTime(dup.occurredAt)} (${dup.source.name.lowercase().replace('_', ' ')}).",
                             color = c.textSecondary, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                            androidx.compose.material3.Button(onClick = { vm.merge(t.id, dup.id) },
-                                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = c.mint, contentColor = c.onMint)) { Text("Same payment") }
-                            androidx.compose.material3.OutlinedButton(onClick = { vm.keepBoth(t.id, t.categoryId) }) { Text("Two payments", color = c.text) }
+                            PillButton("Same payment", { vm.merge(t.id, dup.id) }, Modifier.weight(1f))
+                            PillButton("Two payments", { vm.keepBoth(t.id, t.categoryId) }, Modifier.weight(1f), primary = false)
                         }
                     } else {
-                        Text(if (t.categoryId != null) "Suggested category" else "Choose a category", color = c.textTertiary, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+                        SectionLabel(if (t.categoryId != null) "Suggested category" else "Choose a category", modifier = Modifier.padding(top = 10.dp))
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
                             val ordered = cats.filter { !it.archived }.sortedBy { if (it.id == t.categoryId) -1 else it.sortOrder }
                             items(ordered) { ce ->
-                                FilterChip(selected = ce.id == t.categoryId, onClick = { vm.confirm(t.id, ce.id) }, label = { Text("${ce.glyph} ${ce.name}") }, colors = mtChipColors())
+                                MtChip(selected = ce.id == t.categoryId, onClick = { vm.confirm(t.id, ce.id) }, label = { Text(ce.name) }, colors = mtChipColors())
                             }
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 4.dp)) {
-                        androidx.compose.material3.TextButton(onClick = { onOpen(t.id) }) { Text("Edit details", color = c.mint) }
-                        androidx.compose.material3.TextButton(onClick = { vm.reject(t.id) }) { Text("Not a payment", color = c.red) }
+                        TextAction("Edit details", { onOpen(t.id) })
+                        TextAction("Not a payment", { vm.reject(t.id) }, color = c.textSecondary)
                     }
                 }
             }

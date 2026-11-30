@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -22,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.moneytap.brand.Nd
 import app.moneytap.core.budget.BudgetMath
 import app.moneytap.core.time.IndiaTime
 import java.time.format.DateTimeFormatter
@@ -36,8 +36,9 @@ fun HomeScreen(vm: AppViewModel, onAdd: () -> Unit, onOpen: (String) -> Unit, on
     Box(Modifier.fillMaxSize()) {
         LazyColumn(contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
-                Text("Money Tap", color = c.textSecondary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                Text(DateTimeFormatter.ofPattern("EEEE, d MMMM").format(IndiaTime.dateOf(now)), color = c.textTertiary, fontSize = 13.sp)
+                Text(DateTimeFormatter.ofPattern("EEEE, d MMMM").format(IndiaTime.dateOf(now)).uppercase(), style = Nd.label(11.sp), color = c.textTertiary)
+                Spacer(Modifier.height(2.dp))
+                Text("MONEY TAP", style = Nd.dot(30.sp), color = c.text)
             }
             val ui = d ?: return@LazyColumn
             item {
@@ -46,7 +47,7 @@ fun HomeScreen(vm: AppViewModel, onAdd: () -> Unit, onOpen: (String) -> Unit, on
                         Column(Modifier.weight(1f)) {
                             SectionLabel("Spent today")
                             Spacer(Modifier.height(4.dp))
-                            Text(rupees(ui.today.netSpentPaise), style = AmountHero, color = c.text)
+                            BigAmount(ui.today.netSpentPaise)
                             val sub = when (ui.dailyTarget.level) {
                                 BudgetMath.Level.NONE -> "${ui.today.expenseCount} expense${if (ui.today.expenseCount == 1) "" else "s"}"
                                 BudgetMath.Level.OVER -> "${rupees(-ui.dailyTarget.remainingPaise!!)} over your daily target"
@@ -61,10 +62,10 @@ fun HomeScreen(vm: AppViewModel, onAdd: () -> Unit, onOpen: (String) -> Unit, on
             if (ui.needsReview > 0) item {
                 Card(onClick = onReview) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Pill("REVIEW", c.amber)
+                        Pill("Review", c.red)
                         Spacer(Modifier.width(10.dp))
                         Text("${ui.needsReview} detected payment${if (ui.needsReview == 1) "" else "s"} to check", color = c.text, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                        Text("›", color = c.textSecondary, fontSize = 22.sp)
+                        Text("›", color = c.textSecondary, style = Nd.label(20.sp))
                     }
                     Text("Not counted in totals until you confirm.", color = c.textSecondary, fontSize = 12.sp)
                 }
@@ -75,10 +76,10 @@ fun HomeScreen(vm: AppViewModel, onAdd: () -> Unit, onOpen: (String) -> Unit, on
                         Column(Modifier.weight(1f)) {
                             SectionLabel("This month")
                             Spacer(Modifier.height(4.dp))
-                            Text(rupees(ui.month.netSpentPaise), style = AmountLarge, color = c.text)
+                            BigAmount(ui.month.netSpentPaise, AmountLarge)
                             if (ui.month.refundedPaise > 0) Text("after ${rupees(ui.month.refundedPaise)} in refunds", color = c.textSecondary, fontSize = 12.sp)
                         }
-                        if (ui.monthBudget.level != BudgetMath.Level.NONE) BudgetRing(ui.monthBudget, size = 64.dp, stroke = 8.dp)
+                        if (ui.monthBudget.level != BudgetMath.Level.NONE) BudgetRing(ui.monthBudget, size = 64.dp, dots = 28)
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -101,14 +102,15 @@ fun HomeScreen(vm: AppViewModel, onAdd: () -> Unit, onOpen: (String) -> Unit, on
                     val max = ui.breakdown.maxOf { it.second.netPaise }.toFloat()
                     ui.breakdown.take(6).forEach { (cat, share) ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(cat?.glyph ?: "•", fontSize = 15.sp, modifier = Modifier.width(26.dp))
+                            GlyphBadge(cat?.name, size = 28.dp)
+                            Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Row {
                                     Text(cat?.name ?: "Uncategorised", color = c.text, fontSize = 14.sp, modifier = Modifier.weight(1f))
                                     Text(rupees(share.netPaise), style = AmountRow.copy(fontSize = 14.sp), color = c.text)
                                 }
                                 Spacer(Modifier.height(5.dp))
-                                HBar(share.netPaise / max, c.mint)
+                                HBar(share.netPaise / max, c.text)
                             }
                         }
                     }
@@ -122,22 +124,18 @@ fun HomeScreen(vm: AppViewModel, onAdd: () -> Unit, onOpen: (String) -> Unit, on
                     } else ui.recent.forEach { t ->
                         TransactionRow(t, byId[t.categoryId]?.name, byId[t.categoryId]?.glyph) { onOpen(t.id) }
                     }
-                    androidx.compose.material3.TextButton(onClick = onHistory) { Text("Open history", color = c.mint) }
+                    TextAction("Open history ›", onHistory, modifier = Modifier.padding(top = 4.dp))
                 }
             }
         }
-        ExtendedFloatingActionButton(
-            onClick = onAdd, containerColor = c.mint, contentColor = c.onMint,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
-            text = { Text("Add expense", fontWeight = FontWeight.SemiBold) }, icon = { Text("+", fontSize = 22.sp, color = c.onMint) },
-        )
+        PillButton("Add expense", onAdd, leading = "+", modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp))
     }
 }
 
 @Composable
 private fun Stat(label: String, value: String, color: androidx.compose.ui.graphics.Color = Mt.colors.text) {
     Column {
-        Text(label, color = Mt.colors.textTertiary, fontSize = 11.sp)
+        Text(label.uppercase(), style = Nd.label(10.sp), color = Mt.colors.textTertiary)
         Text(value, style = AmountRow.copy(fontSize = 15.sp), color = color)
     }
 }

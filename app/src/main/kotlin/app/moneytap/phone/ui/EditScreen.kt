@@ -65,15 +65,27 @@ fun mtFieldColors() = OutlinedTextFieldDefaults.colors(
 
 @Composable
 fun mtChipColors() = FilterChipDefaults.filterChipColors(
-    selectedContainerColor = Mt.colors.mint.copy(alpha = 0.16f), selectedLabelColor = Mt.colors.mint,
+    selectedContainerColor = Mt.colors.mint, selectedLabelColor = Mt.colors.onMint,
     labelColor = Mt.colors.textSecondary, containerColor = Mt.colors.surface,
 )
+
+/** Pill chip: white when selected, outlined when not, with a haptic tick. */
+@Composable
+fun MtChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, colors: androidx.compose.material3.SelectableChipColors = mtChipColors(), modifier: Modifier = Modifier) {
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    FilterChip(
+        selected = selected, onClick = { haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick); onClick() },
+        label = label, modifier = modifier, shape = androidx.compose.foundation.shape.RoundedCornerShape(50), colors = colors,
+        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = selected, borderColor = Mt.colors.outline, selectedBorderColor = Mt.colors.mint),
+    )
+}
 
 @Composable
 fun ScreenHeader(title: String, onBack: () -> Unit, action: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = onBack) { Text("‹ Back", color = Mt.colors.textSecondary, fontSize = 15.sp) }
-        Text(title, color = Mt.colors.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        TextAction("‹ Back", onBack, color = Mt.colors.textSecondary)
+        Text(title.uppercase(), style = app.moneytap.brand.Nd.dot(22.sp), color = Mt.colors.text, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 4.dp))
         action?.invoke()
     }
 }
@@ -109,14 +121,14 @@ fun EditScreen(vm: AppViewModel, id: String?, onDone: () -> Unit) {
 
     Column(Modifier.fillMaxSize().imePadding()) {
         ScreenHeader(if (existing == null) "Add expense" else "Edit", onBack = onDone) {
-            if (existing != null) TextButton(onClick = { confirmDelete = true }) { Text("Delete", color = c.red) }
+            if (existing != null) TextAction("Delete", { confirmDelete = true }, color = c.red)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (existing == null && presets.isNotEmpty()) {
                 SectionLabel("Quick add")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     presets.forEach { p ->
-                        FilterChip(selected = false, colors = mtChipColors(), onClick = {
+                        MtChip(selected = false, onClick = {
                             amount = AmountInput.toEditable(p.amountPaise); note = p.label; categoryId = p.categoryId ?: categoryId
                         }, label = { Text("${p.label} ${rupees(p.amountPaise)}") })
                     }
@@ -131,14 +143,14 @@ fun EditScreen(vm: AppViewModel, id: String?, onDone: () -> Unit) {
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(Direction.EXPENSE to "Expense", Direction.REFUND to "Refund", Direction.INCOME to "Income", Direction.OWN_TRANSFER to "Own transfer").forEach { (d, l) ->
-                    FilterChip(selected = direction == d, onClick = { direction = d }, label = { Text(l) }, colors = mtChipColors())
+                    MtChip(selected = direction == d, onClick = { direction = d }, label = { Text(l) }, colors = mtChipColors())
                 }
             }
             SectionLabel("Category")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 cats.filter { !it.archived || it.id == categoryId }.forEach { cat ->
-                    FilterChip(selected = categoryId == cat.id, onClick = { categoryId = if (categoryId == cat.id) null else cat.id },
-                        label = { Text("${cat.glyph} ${cat.name}") }, colors = mtChipColors())
+                    MtChip(selected = categoryId == cat.id, onClick = { categoryId = if (categoryId == cat.id) null else cat.id },
+                        label = { Text(cat.name) }, colors = mtChipColors())
                 }
             }
             OutlinedTextField(merchant, { merchant = it.take(60) }, label = { Text("Merchant or person (optional)") }, singleLine = true,
@@ -148,22 +160,22 @@ fun EditScreen(vm: AppViewModel, id: String?, onDone: () -> Unit) {
             SectionLabel("Paid with")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(PaymentMethod.CASH to "Cash", PaymentMethod.UPI to "UPI", PaymentMethod.CARD to "Card", PaymentMethod.WALLET to "Wallet", PaymentMethod.BANK_TRANSFER to "Bank", PaymentMethod.OTHER to "Other").forEach { (m, l) ->
-                    FilterChip(selected = method == m, onClick = { method = m }, label = { Text(l) }, colors = mtChipColors())
+                    MtChip(selected = method == m, onClick = { method = m }, label = { Text(l) }, colors = mtChipColors())
                 }
             }
             SectionLabel("When")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val today = IndiaTime.dateOf(now)
                 val chosen = IndiaTime.dateOf(occurredAt)
-                FilterChip(selected = chosen == today, onClick = { occurredAt = shiftToDate(occurredAt, today) }, label = { Text("Today") }, colors = mtChipColors())
-                FilterChip(selected = chosen == today.minusDays(1), onClick = { occurredAt = shiftToDate(occurredAt, today.minusDays(1)) }, label = { Text("Yesterday") }, colors = mtChipColors())
-                FilterChip(selected = chosen < today.minusDays(1), onClick = { showDate = true }, label = { Text(if (chosen < today.minusDays(1)) istDay(occurredAt) else "Pick date") }, colors = mtChipColors())
+                MtChip(selected = chosen == today, onClick = { occurredAt = shiftToDate(occurredAt, today) }, label = { Text("Today") }, colors = mtChipColors())
+                MtChip(selected = chosen == today.minusDays(1), onClick = { occurredAt = shiftToDate(occurredAt, today.minusDays(1)) }, label = { Text("Yesterday") }, colors = mtChipColors())
+                MtChip(selected = chosen < today.minusDays(1), onClick = { showDate = true }, label = { Text(if (chosen < today.minusDays(1)) istDay(occurredAt) else "Pick date") }, colors = mtChipColors())
             }
             if (existing != null) {
                 SectionLabel("Payment status")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PaymentStatus.entries.forEach { st ->
-                        FilterChip(selected = status == st, onClick = { status = st }, label = { Text(st.name.lowercase().replaceFirstChar { it.uppercase() }) }, colors = mtChipColors())
+                        MtChip(selected = status == st, onClick = { status = st }, label = { Text(st.name.lowercase().replaceFirstChar { it.uppercase() }) }, colors = mtChipColors())
                     }
                 }
                 Text("Only successful payments count toward totals.", color = c.textTertiary, fontSize = 12.sp)
@@ -184,7 +196,8 @@ fun EditScreen(vm: AppViewModel, id: String?, onDone: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
         }
-        Button(
+        PillButton(
+            text = if (existing?.needsReview == true) "Confirm" else "Save",
             onClick = {
                 when (val r = AmountInput.parse(amount)) {
                     is AmountInput.Result.Invalid -> error = when (r.reason) {
@@ -213,9 +226,8 @@ fun EditScreen(vm: AppViewModel, id: String?, onDone: () -> Unit) {
                     }
                 }
             },
-            colors = ButtonDefaults.buttonColors(containerColor = c.mint, contentColor = c.onMint),
-            modifier = Modifier.fillMaxWidth().padding(20.dp).height(52.dp),
-        ) { Text(if (existing?.needsReview == true) "Confirm" else "Save", fontWeight = FontWeight.SemiBold, fontSize = 16.sp) }
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
+        )
     }
 
     if (showDate) {

@@ -27,6 +27,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.moneytap.brand.Nd
+import kotlin.math.roundToInt
 import app.moneytap.core.insights.Insights
 import app.moneytap.core.ledger.LedgerMath
 import app.moneytap.core.money.RupeeFormat
@@ -49,14 +51,14 @@ fun InsightsScreen(vm: AppViewModel) {
     val incomplete = all.count { it.needsReview }
 
     LazyColumn(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { Text("Insights", color = c.text, fontSize = 26.sp) }
+        item { Text("INSIGHTS", style = Nd.dot(30.sp), color = c.text) }
         if (incomplete > 0) item {
-            Text("$incomplete detected payment${if (incomplete == 1) " is" else "s are"} still unconfirmed and not included below.", color = c.amber, fontSize = 13.sp)
+            Text("$incomplete detected payment${if (incomplete == 1) " is" else "s are"} still unconfirmed and not included below.", color = c.red, fontSize = 13.sp)
         }
         item {
             Card {
                 SectionLabel("This month so far")
-                Text(rupees(cmp.currentPaise), style = AmountLarge, color = c.text)
+                BigAmount(cmp.currentPaise, AmountLarge)
                 val ch = cmp.changePercent
                 Text(
                     when {
@@ -84,17 +86,18 @@ fun InsightsScreen(vm: AppViewModel) {
                 shares.forEach { s ->
                     val cat = byId[s.categoryId]
                     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(cat?.glyph ?: "•", modifier = Modifier.width(26.dp))
+                        GlyphBadge(cat?.name, size = 28.dp)
+                        Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Row {
                                 Text(cat?.name ?: "Uncategorised", color = c.text, fontSize = 14.sp, modifier = Modifier.weight(1f))
                                 Text("${s.netPaise * 100 / total}% · ${rupees(s.netPaise)}", style = AmountRow.copy(fontSize = 13.sp), color = c.textSecondary)
                             }
                             Spacer(Modifier.height(5.dp))
-                            HBar(s.netPaise.toFloat() / total, c.mint)
+                            HBar(s.netPaise.toFloat() / total, c.text)
                             if (cat?.monthlyBudgetPaise != null) {
                                 Text("Budget ${rupees(cat.monthlyBudgetPaise)} · ${if (s.netPaise > cat.monthlyBudgetPaise) "over" else "${rupees(cat.monthlyBudgetPaise - s.netPaise)} left"}",
-                                    color = if (s.netPaise > cat.monthlyBudgetPaise) c.red else c.textTertiary, fontSize = 11.sp)
+                                    style = Nd.label(10.sp), color = if (s.netPaise > cat.monthlyBudgetPaise) c.red else c.textTertiary)
                             }
                         }
                     }
@@ -106,7 +109,7 @@ fun InsightsScreen(vm: AppViewModel) {
                 SectionLabel("Top merchants this month")
                 top.forEachIndexed { i, m ->
                     Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                        Text("${i + 1}", color = c.textTertiary, modifier = Modifier.width(22.dp))
+                        Text("%02d".format(i + 1), style = Nd.label(12.sp), color = c.textTertiary, modifier = Modifier.width(30.dp))
                         Text(m.name, color = c.text, fontSize = 14.sp, modifier = Modifier.weight(1f))
                         Text("${m.count}× · ${rupees(m.netPaise)}", style = AmountRow.copy(fontSize = 13.sp), color = c.textSecondary)
                     }
@@ -123,7 +126,7 @@ fun InsightsScreen(vm: AppViewModel) {
 @Composable
 private fun MiniStat(label: String, value: String) {
     Column {
-        Text(label, color = Mt.colors.textTertiary, fontSize = 11.sp)
+        Text(label.uppercase(), style = Nd.label(10.sp), color = Mt.colors.textTertiary)
         Text(value, style = AmountRow.copy(fontSize = 15.sp), color = Mt.colors.text)
     }
 }
@@ -140,13 +143,13 @@ private fun Bars(data: List<Pair<String, Long>>, highlightLast: Boolean) {
                 val frac = (v.coerceAtLeast(0).toFloat() / max).coerceIn(0.02f, 1f)
                 Box(Modifier.fillMaxWidth().height(124.dp), contentAlignment = Alignment.BottomCenter) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(if (v > 0) compact(v) else "", color = if (last) c.text else c.textTertiary, fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 1)
+                        Text(if (v > 0) compact(v) else "", style = Nd.label(9.sp), color = if (last) c.text else c.textTertiary, textAlign = TextAlign.Center, maxLines = 1)
                         Spacer(Modifier.height(4.dp))
-                        Box(Modifier.fillMaxWidth().height((100 * frac).dp).clip(RoundedCornerShape(6.dp)).background(if (last) c.mint else c.mint.copy(alpha = 0.35f)))
+                        DotColumn(if (v > 0) frac else 0f, lit = if (last) c.text else c.textSecondary)
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                Text(label, color = c.textSecondary, fontSize = 11.sp)
+                Text(label.uppercase(), style = Nd.label(10.sp), color = if (last) c.text else c.textTertiary)
             }
         }
     }
@@ -159,5 +162,23 @@ fun compact(paise: Long): String {
         r >= 1_00_000 -> "₹${r / 1_00_000}.${(r % 1_00_000) / 10_000}L"
         r >= 1_000 -> "₹${r / 1_000}.${(r % 1_000) / 100}k"
         else -> "₹$r"
+    }
+}
+
+/** A bar drawn as a stack of dots, two wide, filling from the bottom. */
+@Composable
+private fun DotColumn(fraction: Float, lit: androidx.compose.ui.graphics.Color) {
+    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(100.dp)) {
+        val d = 6.dp.toPx()
+        val step = d + 3.dp.toPx()
+        val rows = (size.height / step).toInt()
+        val litRows = if (fraction <= 0f) 0 else (fraction * rows).roundToInt().coerceIn(1, rows)
+        val cols = 2
+        val x0 = size.width / 2 - (cols * step - 3.dp.toPx()) / 2 + d / 2
+        for (r in 0 until rows) for (k in 0 until cols) {
+            val on = r < litRows
+            val y = size.height - d / 2 - r * step
+            drawCircle(if (on) lit else Nd.DimDot, if (on) d / 2 else d / 2 * 0.6f, androidx.compose.ui.geometry.Offset(x0 + k * step, y))
+        }
     }
 }

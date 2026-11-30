@@ -16,8 +16,8 @@ android {
         applicationId = "app.moneytap"
         minSdk = 30
         targetSdk = 36
-        versionCode = 100
-        versionName = "1.0.0"
+        versionCode = 110
+        versionName = "1.1.0"
     }
     signingConfigs {
         val props = rootProject.file("keystore.properties")
@@ -59,6 +59,7 @@ room {
 dependencies {
     implementation(project(":core"))
     implementation(project(":sync"))
+    implementation(project(":brand"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

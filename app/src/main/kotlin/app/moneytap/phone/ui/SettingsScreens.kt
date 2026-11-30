@@ -22,8 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -69,7 +67,7 @@ fun SettingsScreen(vm: AppViewModel, go: (Dest) -> Unit) {
     }
 
     LazyColumn(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { Text("Settings", color = c.text, fontSize = 26.sp) }
+        item { Text("SETTINGS", style = app.moneytap.brand.Nd.dot(30.sp), color = c.text) }
         item {
             Card(padding = PaddingValues(horizontal = 18.dp, vertical = 6.dp)) {
                 SettingRow("Automatic detection", if (s.smsDetection || s.notificationDetection) "On · Axis Bank alerts" else "Off", onClick = { go(Dest.Detection) }) { Chevron() }
@@ -103,7 +101,7 @@ fun SettingsScreen(vm: AppViewModel, go: (Dest) -> Unit) {
             }
         }
         item {
-            Text("Money Tap 1.0 · Stores everything on this phone. No internet permission, no ads, no analytics. Times are Indian Standard Time.",
+            Text("Money Tap 1.1 · Stores everything on this phone. No internet permission, no ads, no analytics. Times are Indian Standard Time.",
                 color = c.textTertiary, fontSize = 12.sp)
         }
     }
@@ -149,7 +147,7 @@ fun SettingsScreen(vm: AppViewModel, go: (Dest) -> Unit) {
 }
 
 @Composable
-fun Chevron() = Text("›", color = Mt.colors.textTertiary, fontSize = 22.sp)
+fun Chevron() = Text("›", color = Mt.colors.textTertiary, style = app.moneytap.brand.Nd.label(20.sp))
 
 @Composable
 fun DetectionScreen(vm: AppViewModel, onBack: () -> Unit) {
@@ -272,20 +270,20 @@ fun CategoriesScreen(vm: AppViewModel, onBack: () -> Unit) {
     var editing by remember { mutableStateOf<CategoryEntity?>(null) }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Categories", onBack) {
-            TextButton(onClick = { editing = CategoryEntity("c-" + UUID.randomUUID().toString().take(8), "", "•", cats.size, false, null) }) { Text("Add", color = c.mint) }
+            TextAction("+ Add", { editing = CategoryEntity("c-" + UUID.randomUUID().toString().take(8), "", "•", cats.size, false, null) })
         }
         LazyColumn(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)) {
             itemsIndexed(cats, key = { _, it -> it.id }) { i, cat ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    GlyphBadge(cat.glyph)
+                    GlyphBadge(cat.name)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(cat.name, color = if (cat.archived) c.textTertiary else c.text, fontSize = 15.sp)
-                        if (cat.archived) Text("Hidden", color = c.textTertiary, fontSize = 12.sp)
+                        if (cat.archived) Text("HIDDEN", style = app.moneytap.brand.Nd.label(10.sp), color = c.textTertiary)
                     }
                     TextButton(enabled = i > 0, onClick = { vm.reorderCategories(cats.toMutableList().apply { add(i - 1, removeAt(i)) }) }) { Text("↑") }
                     TextButton(enabled = i < cats.lastIndex, onClick = { vm.reorderCategories(cats.toMutableList().apply { add(i + 1, removeAt(i)) }) }) { Text("↓") }
-                    TextButton(onClick = { editing = cat }) { Text("Edit", color = c.mint) }
+                    TextAction("Edit", { editing = cat })
                 }
             }
             item { Text("Hiding a category keeps its past records. Categories are never deleted, so history stays intact.", color = c.textTertiary, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp)) }
@@ -298,8 +296,8 @@ fun CategoriesScreen(vm: AppViewModel, onBack: () -> Unit) {
             text = {
                 Column {
                     OutlinedTextField(name, { name = it.take(24) }, label = { Text("Name") }, singleLine = true, colors = mtFieldColors())
-                    OutlinedTextField(glyph, { glyph = it.take(2) }, label = { Text("Emoji") }, singleLine = true, colors = mtFieldColors(), modifier = Modifier.padding(top = 8.dp))
-                    if (e.name.isNotEmpty()) TextButton(onClick = { vm.saveCategory(e.copy(archived = !e.archived)); editing = null }) { Text(if (e.archived) "Show again" else "Hide category", color = c.amber) }
+                    OutlinedTextField(glyph, { glyph = it.take(2) }, label = { Text("Emoji (used in notifications)") }, singleLine = true, colors = mtFieldColors(), modifier = Modifier.padding(top = 8.dp))
+                    if (e.name.isNotEmpty()) TextButton(onClick = { vm.saveCategory(e.copy(archived = !e.archived)); editing = null }) { Text(if (e.archived) "Show again" else "Hide category", color = c.textSecondary) }
                 }
             },
             confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = { vm.saveCategory(e.copy(name = name.trim(), glyph = glyph.ifBlank { "•" })); editing = null }) { Text("Save") } },
@@ -315,14 +313,14 @@ fun PresetsScreen(vm: AppViewModel, onBack: () -> Unit) {
     var editing by remember { mutableStateOf<PresetEntity?>(null) }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Quick-add presets", onBack) {
-            TextButton(onClick = { editing = PresetEntity(UUID.randomUUID().toString(), "", 0, null, presets.size) }) { Text("Add", color = c.mint) }
+            TextAction("+ Add", { editing = PresetEntity(UUID.randomUUID().toString(), "", 0, null, presets.size) })
         }
         LazyColumn(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)) {
             item { Text("Presets appear on the watch, its Quick Expense tile, and the phone's Add screen. Make your own, like \"Tea ₹20\".", color = c.textSecondary, fontSize = 13.sp) }
             if (presets.isEmpty()) item { EmptyState("No presets yet", "Add the things you buy most often.") }
             itemsIndexed(presets, key = { _, p -> p.id }) { _, p ->
                 SettingRow(p.label, "${rupees(p.amountPaise)} · ${cats.firstOrNull { it.id == p.categoryId }?.name ?: "No category"}", onClick = { editing = p }) {
-                    TextButton(onClick = { vm.deletePreset(p.id) }) { Text("Remove", color = c.red) }
+                    TextAction("Remove", { vm.deletePreset(p.id) }, color = c.red)
                 }
             }
         }
@@ -339,7 +337,7 @@ fun PresetsScreen(vm: AppViewModel, onBack: () -> Unit) {
                     OutlinedTextField(amount, { amount = it }, label = { Text("Amount (₹)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), colors = mtFieldColors(), modifier = Modifier.padding(top = 8.dp))
                     androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
                         items(cats.size) { i -> val ce = cats[i]
-                            androidx.compose.material3.FilterChip(selected = cat == ce.id, onClick = { cat = ce.id }, label = { Text("${ce.glyph} ${ce.name}") }, colors = mtChipColors()) }
+                            MtChip(selected = cat == ce.id, onClick = { cat = ce.id }, label = { Text(ce.name) }, colors = mtChipColors()) }
                     }
                 }
             },
@@ -368,9 +366,8 @@ fun MerchantsScreen(vm: AppViewModel, onBack: () -> Unit) {
                         Text(r.displayName, color = c.text, fontSize = 15.sp)
                         Text("${cats.firstOrNull { it.id == r.categoryId }?.name ?: r.categoryId} · confirmed ${r.confirmations}×", color = c.textSecondary, fontSize = 12.sp)
                     }
-                    androidx.compose.material3.Switch(checked = r.autoConfirm, onCheckedChange = { vm.setAutoConfirm(r.merchantKey, it) },
-                        colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = c.mint, checkedThumbColor = c.onMint))
-                    TextButton(onClick = { vm.forgetMerchant(r.merchantKey) }) { Text("Forget", color = c.red) }
+                    app.moneytap.brand.DotSwitch(r.autoConfirm, { vm.setAutoConfirm(r.merchantKey, it) })
+                    TextAction("Forget", { vm.forgetMerchant(r.merchantKey) }, color = c.textSecondary)
                 }
             }
         }
@@ -381,8 +378,8 @@ fun MerchantsScreen(vm: AppViewModel, onBack: () -> Unit) {
 fun OnboardingScreen(vm: AppViewModel, onDone: () -> Unit) {
     val c = Mt.colors
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item { Spacer(Modifier.height(24.dp)); Text("Money Tap", color = c.mint, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
-        item { Text("Know where your money goes, without the typing.", color = c.text, fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold) }
+        item { Spacer(Modifier.height(24.dp)); Text("MONEY TAP", style = app.moneytap.brand.Nd.dot(44.sp), color = c.text) }
+        item { Text("Know where your money goes, without the typing.", color = c.text, fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Medium) }
         item {
             Card {
                 Bullet("Private by design", "Your ledger lives only on this phone. The app has no internet permission, no ads and no analytics.")
@@ -392,13 +389,10 @@ fun OnboardingScreen(vm: AppViewModel, onDone: () -> Unit) {
             }
         }
         item {
-            Button(onClick = { vm.updateSettings { it.copy(onboardingDone = true) }; onDone() }, colors = ButtonDefaults.buttonColors(containerColor = c.mint, contentColor = c.onMint),
-                modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Get started", fontWeight = FontWeight.SemiBold) }
+            PillButton("Get started", { vm.updateSettings { it.copy(onboardingDone = true) }; onDone() }, Modifier.fillMaxWidth())
         }
         item {
-            TextButton(onClick = { vm.updateSettings { it.copy(onboardingDone = true, demoMode = true) }; onDone() }, modifier = Modifier.fillMaxWidth()) {
-                Text("Look around with demo data first", color = c.textSecondary)
-            }
+            PillButton("Preview demo", { vm.updateSettings { it.copy(onboardingDone = true, demoMode = true) }; onDone() }, Modifier.fillMaxWidth(), primary = false)
         }
         item { Text("Turn on bank SMS detection any time in Settings › Automatic detection.", color = c.textTertiary, fontSize = 12.sp) }
     }

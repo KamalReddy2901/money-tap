@@ -1,5 +1,8 @@
 package app.moneytap.phone.ui
 
+import app.moneytap.brand.Nd
+import app.moneytap.brand.dotGrid
+import app.moneytap.brand.tick
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
@@ -11,16 +14,22 @@ import androidx.activity.viewModels
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -116,11 +125,11 @@ class MainActivity : FragmentActivity() {
 @Composable
 private fun LockScreen(onUnlock: () -> Unit) {
     val c = Mt.colors
-    Box(Modifier.fillMaxSize().background(c.background), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(c.background).dotGrid(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Money Tap is locked", color = c.text, fontSize = 18.sp)
-            Button(onClick = onUnlock, modifier = Modifier.padding(top = 16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = c.mint, contentColor = c.onMint)) { Text("Unlock") }
+            Text("LOCKED", style = Nd.dot(40.sp), color = c.text)
+            Text("MONEY TAP", style = Nd.label(11.sp), color = c.textTertiary, modifier = Modifier.padding(top = 4.dp))
+            PillButton("Unlock", onUnlock, modifier = Modifier.padding(top = 24.dp))
         }
     }
 }
@@ -159,20 +168,10 @@ private fun App(vm: AppViewModel, pendingDest: String?, consumeDest: () -> Unit)
         containerColor = c.background,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (isTab) NavigationBar(containerColor = c.surface, tonalElevation = 0.dp) {
-                listOf(Dest.Home to "Home", Dest.History to "History", Dest.Insights to "Insights", Dest.Settings to "Settings").forEach { (d, label) ->
-                    NavigationBarItem(
-                        selected = current == d, onClick = { tab(d) },
-                        icon = { Text(when (d) { Dest.Home -> "◉"; Dest.History -> "≡"; Dest.Insights -> "▮▮"; else -> "⚙" }, fontSize = 16.sp) },
-                        label = { Text(label) },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = c.mint, selectedTextColor = c.mint,
-                            indicatorColor = c.mint.copy(alpha = 0.12f), unselectedIconColor = c.textSecondary, unselectedTextColor = c.textSecondary),
-                    )
-                }
-            }
+            if (isTab) DotTabBar(current, onSelect = { tab(it) })
         },
     ) { pad ->
-        Column(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding()).background(c.background)) {
+        Column(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding()).background(c.background).dotGrid()) {
             Box(Modifier.statusBarsPadding())
             if (s.demoMode) DemoBanner()
             Box(Modifier.weight(1f)) {
@@ -191,6 +190,30 @@ private fun App(vm: AppViewModel, pendingDest: String?, consumeDest: () -> Unit)
                     Dest.Detection -> DetectionScreen(vm, onBack = { back() })
                     Dest.Onboarding -> OnboardingScreen(vm, onDone = { tab(Dest.Home) })
                 }
+            }
+        }
+    }
+}
+
+/** Bottom tabs: mono caps, the active one lit white with a dot above it. */
+@Composable
+private fun DotTabBar(current: Dest, onSelect: (Dest) -> Unit) {
+    val c = Mt.colors
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().background(c.background).border(width = 1.dp, color = c.outline, shape = androidx.compose.ui.graphics.RectangleShape)
+            .navigationBarsPadding().padding(vertical = 8.dp),
+    ) {
+        listOf(Dest.Home to "Home", Dest.History to "History", Dest.Insights to "Insights", Dest.Settings to "Settings").forEach { (d, label) ->
+            val on = current == d
+            Column(
+                Modifier.weight(1f).clickable(role = androidx.compose.ui.semantics.Role.Tab) { if (!on) { haptics.tick(); onSelect(d) } }
+                    .semantics { selected = on }.padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.size(5.dp).clip(CircleShape).background(if (on) c.text else androidx.compose.ui.graphics.Color.Transparent))
+                Spacer(Modifier.height(6.dp))
+                Text(label.uppercase(), style = Nd.label(11.sp, bold = on), color = if (on) c.text else c.textTertiary)
             }
         }
     }

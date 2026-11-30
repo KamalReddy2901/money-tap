@@ -29,3 +29,6 @@ Ask Kamal for a redacted sample (replace names, refs, account digits, phone numb
 - JDK 17+, Android SDK platform 37 + build-tools 36. `local.properties` holds `sdk.dir`.
 - Release signing reads `keystore.properties` + `money-tap-release.jks` from the repo root (git-ignored). Kamal holds the originals.
 - In sandboxed CI-like environments where Maven Central is flaky, add a Gradle init script with a mirror rather than editing settings.gradle.kts.
+
+## Visual system (since 1.1)
+Both apps use the shared `:brand` module (`app.moneytap.brand.Nd`): black, a faint dot grid (`Modifier.dotGrid()`), Doto for amounts and short titles (Doto has no ₹, so wrap amounts in `dotAmount()`), Space Mono uppercase labels, Space Grotesk body. Red (`Nd.Red`) is only for attention. Progress is `DotRing`/`DotBar`; toggles are `DotSwitch`; primary actions are white pills. Route haptics through `HapticFeedback.tick()`. Keep this consistent with the other Nothing-style wrist apps.

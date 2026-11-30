@@ -41,7 +41,6 @@ import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.FilledTonalButton
@@ -52,6 +51,15 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.wear.compose.material3.Typography
+import app.moneytap.brand.DotRing
+import app.moneytap.brand.Nd
+import app.moneytap.brand.dotAmount
+import app.moneytap.brand.dotGrid
+import app.moneytap.brand.tick
 import app.moneytap.core.input.CategoryGuess
 import app.moneytap.core.input.QuickEntryParser
 import app.moneytap.core.money.AmountInput
@@ -61,12 +69,34 @@ import app.moneytap.wear.data.WatchSnapshot
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-val Mint = Color(0xFF5FE0AE)
-val OnMint = Color(0xFF00281A)
-val Amber = Color(0xFFF5B94D)
-val Red = Color(0xFFFF7A70)
-val Secondary = Color(0xFFA3ADA8)
+val Red = Nd.Red
+val Secondary = Nd.Secondary
 private val Tnum = "tnum, lnum"
+
+/** Mono caps label, the small type of the Nothing system. */
+@Composable
+fun Label(text: String, color: Color = Secondary, size: Float = 11f, modifier: Modifier = Modifier, bold: Boolean = false) =
+    Text(text.uppercase(), style = Nd.label(size.sp, bold), color = color, textAlign = TextAlign.Center, modifier = modifier)
+
+/** Red dot plus label, for the few things that need attention. */
+@Composable
+fun AlertLabel(text: String) = Row(verticalAlignment = Alignment.CenterVertically) {
+    Box(Modifier.size(5.dp).clip(CircleShape).background(Red)); Spacer(Modifier.width(6.dp)); Label(text, Red)
+}
+
+private val WearColors = ColorScheme(
+    primary = Nd.White, onPrimary = Nd.Black, primaryContainer = Nd.White, onPrimaryContainer = Nd.Black,
+    secondary = Nd.Secondary, onSecondary = Nd.Black, secondaryContainer = Nd.SurfaceHigh, onSecondaryContainer = Nd.White,
+    tertiary = Nd.Red, onTertiary = Nd.White, tertiaryContainer = Nd.Red, onTertiaryContainer = Nd.White,
+    surfaceContainerLow = Nd.Surface, surfaceContainer = Nd.SurfaceHigh, surfaceContainerHigh = Nd.SurfaceHigh,
+    onSurface = Nd.White, onSurfaceVariant = Nd.Secondary, outline = Nd.Tertiary, outlineVariant = Nd.Outline,
+    background = Nd.Black, onBackground = Nd.White, error = Nd.Red, onError = Nd.White,
+)
+
+private val WearType = Typography(defaultFontFamily = Nd.Grotesk)
+
+@Composable
+fun MoneyTapWearTheme(content: @Composable () -> Unit) = MaterialTheme(colorScheme = WearColors, typography = WearType, content = content)
 
 fun watchAmount(paise: Long, hide: Boolean) = if (hide) "₹•••" else RupeeFormat.format(paise, RupeeFormat.Paise.AUTO)
 
@@ -82,8 +112,8 @@ class Draft {
 
 @Composable
 fun MoneyTapWear(repo: WatchRepository, startRoute: String?) {
-    MaterialTheme(colorScheme = ColorScheme(primary = Mint, onPrimary = OnMint, background = Color.Black)) {
-        AppScaffold {
+    MoneyTapWearTheme {
+        AppScaffold(modifier = Modifier.background(Nd.Black).dotGrid(spacing = 12.dp)) {
             val nav = rememberSwipeDismissableNavController()
             val draft = remember { Draft() }
             val snap by repo.snapshot.collectAsState()
@@ -135,49 +165,59 @@ fun HomeScreen(s: WatchSnapshot, onAdd: () -> Unit, onVoice: () -> Unit, onPrese
     ScreenScaffold(scrollState = list) { pad ->
         ScalingLazyColumn(state = list, contentPadding = pad, modifier = Modifier.fillMaxSize()) {
             item {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(124.dp)) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(132.dp)) {
                     val budget = s.dailyBudget
-                    if (budget != null) {
-                        val frac = (s.todayPaise.toFloat() / budget).coerceIn(0f, 1f)
-                        CircularProgressIndicator(
-                            progress = { frac }, modifier = Modifier.fillMaxSize(), strokeWidth = 7.dp,
-                            colors = androidx.wear.compose.material3.ProgressIndicatorDefaults.colors(
-                                indicatorColor = if (s.todayPaise > budget) Red else if (frac >= 0.8f) Amber else Mint,
-                                trackColor = Color(0xFF1C201E),
-                            ),
-                        )
-                    }
+                    val frac = if (budget != null && budget > 0) s.todayPaise.toFloat() / budget else 0f
+                    DotRing(
+                        fraction = frac, size = 132.dp, dots = 40, dotRadius = 1.8.dp, alert = frac >= 0.8f,
+                        description = budget?.let { "${(frac * 100).toInt()} percent of daily target" },
+                    )
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("TODAY", style = TextStyle(fontSize = 11.sp, letterSpacing = 1.2.sp), color = Secondary)
-                        Text(watchAmount(s.todayPaise, s.hideAmounts), style = TextStyle(fontSize = 30.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = Tnum), color = Color.White, maxLines = 1)
+                        Label("Today")
+                        Text(if (s.hideAmounts) dotAmount("₹•••") else dotAmount(watchAmount(s.todayPaise, false)), style = Nd.dot(30.sp), color = Nd.White, maxLines = 1)
+                        val over = budget != null && s.todayPaise > budget
                         val sub = when {
                             budget == null -> null
                             s.hideAmounts -> "of daily target"
-                            s.todayPaise > budget -> "${RupeeFormat.format(s.todayPaise - budget)} over"
+                            over -> "${RupeeFormat.format(s.todayPaise - budget)} over"
                             else -> "${RupeeFormat.format(budget - s.todayPaise)} left"
                         }
-                        if (sub != null) Text(sub, fontSize = 12.sp, color = if (budget != null && s.todayPaise > budget) Red else Secondary)
+                        if (sub != null) Label(sub, if (over) Red else Secondary, size = 10f)
                     }
                 }
             }
-            item {
-                Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
-                    Text("+  Add expense", fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                }
-            }
-            if (s.summary?.demoMode == true) item { Text("DEMO DATA", color = Amber, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
-            if (s.waitingCount > 0) item { Text("${s.waitingCount} waiting for phone", color = Amber, fontSize = 12.sp) }
+            item { PrimaryPill("+ Add expense", onAdd) }
+            if (s.summary?.demoMode == true) item { AlertLabel("Demo data") }
+            if (s.waitingCount > 0) item { Label("${s.waitingCount} waiting for phone") }
             else if (s.summary == null) item { Text("Open Money Tap on your phone to connect", color = Secondary, fontSize = 12.sp, textAlign = TextAlign.Center) }
             if (s.needsReview > 0) item {
-                FilledTonalButton(onClick = onRecent, modifier = Modifier.fillMaxWidth()) { Text("${s.needsReview} to review on phone", color = Amber) }
+                FilledTonalButton(onClick = onRecent, modifier = Modifier.fillMaxWidth()) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { AlertLabel("${s.needsReview} to review") }
+                }
             }
-            item { FilledTonalButton(onClick = onVoice, modifier = Modifier.fillMaxWidth()) { Text("🎙  Say it") } }
-            item { FilledTonalButton(onClick = onPresets, modifier = Modifier.fillMaxWidth()) { Text("⚡  Presets") } }
-            item { FilledTonalButton(onClick = onRecent, modifier = Modifier.fillMaxWidth()) { Text("Recent") } }
-            item {
-                Text("This month ${watchAmount(s.monthPaise, s.hideAmounts)}", color = Secondary, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-            }
+            item { SecondaryPill("Say it", onVoice) }
+            item { SecondaryPill("Presets", onPresets) }
+            item { SecondaryPill("Recent", onRecent) }
+            item { Label("This month ${watchAmount(s.monthPaise, s.hideAmounts)}", size = 10f, modifier = Modifier.padding(top = 4.dp)) }
         }
+    }
+}
+
+/** White pill: the one primary action. */
+@Composable
+fun PrimaryPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier.fillMaxWidth(), enabled: Boolean = true) {
+    val haptic = LocalHapticFeedback.current
+    Button(onClick = { haptic.tick(HapticFeedbackType.Confirm); onClick() }, enabled = enabled, modifier = modifier) {
+        Text(text.uppercase(), style = Nd.label(12.sp, bold = true), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, maxLines = 1)
+    }
+}
+
+/** Dark pill for everything else. */
+@Composable
+fun SecondaryPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier.fillMaxWidth()) {
+    val haptic = LocalHapticFeedback.current
+    FilledTonalButton(onClick = { haptic.tick(); onClick() }, modifier = modifier) {
+        Text(text.uppercase(), style = Nd.label(12.sp, bold = true), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, maxLines = 1)
     }
 }
 
@@ -188,13 +228,13 @@ fun KeypadScreen(draft: Draft, onNext: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     ScreenScaffold(timeText = {}) { _ ->
         Column(Modifier.fillMaxSize().padding(top = 14.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
-            Text(if (text.isEmpty()) "₹0" else "₹$text", style = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = Tnum),
-                color = if (text.isEmpty()) Secondary else Color.White, maxLines = 1)
+            Text(dotAmount(if (text.isEmpty()) "₹0" else "₹$text"), style = Nd.dot(26.sp),
+                color = if (text.isEmpty()) Nd.Tertiary else Nd.White, maxLines = 1)
             listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf(".", "0", "⌫")).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     row.forEach { k ->
                         Button(onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            haptic.tick(HapticFeedbackType.VirtualKey)
                             text = when (k) {
                                 "⌫" -> text.dropLast(1)
                                 "." -> if (text.contains('.')) text else (if (text.isEmpty()) "0." else "$text.")
@@ -205,14 +245,14 @@ fun KeypadScreen(draft: Draft, onNext: () -> Unit) {
                                 }
                             }
                         }, modifier = Modifier.width(48.dp).height(32.dp), colors = ButtonDefaults.filledTonalButtonColors()) {
-                            Text(k, fontSize = 16.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                            Text(k, style = Nd.label(16.sp, bold = true), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                         }
                     }
                 }
             }
-            Button(onClick = { if (parsed != null) { draft.paise = parsed.paise; onNext() } }, enabled = parsed != null,
+            Button(onClick = { if (parsed != null) { haptic.tick(HapticFeedbackType.Confirm); draft.paise = parsed.paise; onNext() } }, enabled = parsed != null,
                 modifier = Modifier.width(96.dp).height(32.dp)) {
-                Text("Next", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                Text("NEXT", style = Nd.label(12.sp, bold = true), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             }
         }
     }
@@ -250,14 +290,14 @@ fun VoiceScreen(draft: Draft, onParsed: () -> Unit, onKeypad: () -> Unit) {
     val list = rememberScalingLazyListState()
     ScreenScaffold(scrollState = list) { pad ->
         ScalingLazyColumn(state = list, contentPadding = pad) {
-            item { ListHeader { Text("Say an expense") } }
+            item { ListHeader { Label("Say an expense") } }
             heard?.let { item { Text("\"$it\"", color = Secondary, fontSize = 13.sp, textAlign = TextAlign.Center) } }
-            problem?.let { item { Text(it, color = Amber, fontSize = 13.sp, textAlign = TextAlign.Center) } }
+            problem?.let { item { Text(it, color = Red, fontSize = 13.sp, textAlign = TextAlign.Center) } }
             items(draft.candidates) { c ->
-                Button(onClick = { draft.paise = c; onParsed() }, modifier = Modifier.fillMaxWidth()) { Text("Use ${RupeeFormat.format(c)}") }
+                PrimaryPill("Use ${RupeeFormat.format(c)}", { draft.paise = c; onParsed() })
             }
-            item { FilledTonalButton(onClick = { listen() }, modifier = Modifier.fillMaxWidth()) { Text("🎙  Try again") } }
-            item { FilledTonalButton(onClick = onKeypad, modifier = Modifier.fillMaxWidth()) { Text("Use keypad") } }
+            item { SecondaryPill("Try again", { listen() }) }
+            item { SecondaryPill("Use keypad", onKeypad) }
         }
     }
 }
@@ -268,14 +308,15 @@ fun CategoryScreen(draft: Draft, s: WatchSnapshot, onPicked: () -> Unit) {
     val cats = s.categories.sortedBy { if (it.id == draft.categoryId) 0 else 1 }
     ScreenScaffold(scrollState = list) { pad ->
         ScalingLazyColumn(state = list, contentPadding = pad) {
-            item { ListHeader { Text(draft.paise?.let { RupeeFormat.format(it) } ?: "", style = TextStyle(fontFeatureSettings = Tnum)) } }
+            item { ListHeader { Text(dotAmount(draft.paise?.let { RupeeFormat.format(it) } ?: ""), style = Nd.dot(22.sp)) } }
             items(cats) { c ->
-                Button(onClick = { draft.categoryId = c.id; onPicked() }, modifier = Modifier.fillMaxWidth(),
+                val haptic = LocalHapticFeedback.current
+                Button(onClick = { haptic.tick(); draft.categoryId = c.id; onPicked() }, modifier = Modifier.fillMaxWidth(),
                     colors = if (c.id == draft.categoryId) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors()) {
-                    Text("${c.glyph}  ${c.name}", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(c.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            item { FilledTonalButton(onClick = { draft.categoryId = null; onPicked() }, modifier = Modifier.fillMaxWidth()) { Text("Skip") } }
+            item { SecondaryPill("Skip", { draft.categoryId = null; onPicked() }) }
         }
     }
 }
@@ -285,16 +326,19 @@ fun ConfirmScreen(draft: Draft, s: WatchSnapshot, onChangeCategory: () -> Unit, 
     val list = rememberScalingLazyListState()
     val cat = s.categories.firstOrNull { it.id == draft.categoryId }
     var saving by remember { mutableStateOf(false) }
-    ScreenScaffold(scrollState = list, edgeButton = { EdgeButton(onClick = { if (!saving) { saving = true; onSave() } }) { Text("Save") } }) { pad ->
+    val haptic = LocalHapticFeedback.current
+    ScreenScaffold(scrollState = list, edgeButton = {
+        EdgeButton(onClick = { if (!saving) { saving = true; haptic.tick(HapticFeedbackType.Confirm); onSave() } }) { Text("SAVE", style = Nd.label(13.sp, bold = true)) }
+    }) { pad ->
         ScalingLazyColumn(state = list, contentPadding = pad) {
-            item { Text(if (draft.fromVoice) "Is this right?" else "Confirm", color = Secondary, fontSize = 12.sp) }
+            item { Label(if (draft.fromVoice) "Is this right?" else "Confirm") }
             item {
-                Text(draft.paise?.let { RupeeFormat.format(it) } ?: "", style = TextStyle(fontSize = 32.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = Tnum), color = Color.White)
+                Text(dotAmount(draft.paise?.let { RupeeFormat.format(it) } ?: ""), style = Nd.dot(36.sp), color = Nd.White, maxLines = 1)
             }
             draft.note?.let { item { Text(it, color = Secondary, fontSize = 14.sp, maxLines = 2, textAlign = TextAlign.Center) } }
-            item { FilledTonalButton(onClick = onChangeCategory, modifier = Modifier.fillMaxWidth()) { Text(cat?.let { "${it.glyph}  ${it.name}" } ?: "Add category") } }
-            item { FilledTonalButton(onClick = onChangeAmount, modifier = Modifier.fillMaxWidth()) { Text("Change amount") } }
-            item { Text("Cash · saved on watch, sent to phone", color = Secondary, fontSize = 11.sp, textAlign = TextAlign.Center) }
+            item { FilledTonalButton(onClick = { haptic.tick(); onChangeCategory() }, modifier = Modifier.fillMaxWidth()) { Text(cat?.name ?: "Add category", maxLines = 1) } }
+            item { SecondaryPill("Change amount", onChangeAmount) }
+            item { Label("Cash · saved on watch, sent to phone", size = 9f) }
         }
     }
 }
@@ -302,13 +346,13 @@ fun ConfirmScreen(draft: Draft, s: WatchSnapshot, onChangeCategory: () -> Unit, 
 @Composable
 fun SavedScreen(s: WatchSnapshot, onDone: () -> Unit) {
     val haptic = LocalHapticFeedback.current
-    LaunchedEffect(Unit) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); delay(1400); onDone() }
+    LaunchedEffect(Unit) { haptic.tick(HapticFeedbackType.Confirm); delay(1400); onDone() }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("✓", color = Mint, fontSize = 40.sp)
-            Text("Saved", color = Color.White, fontSize = 18.sp)
-            Spacer(Modifier.height(4.dp))
-            Text(if (s.summary == null) "Will sync when your phone connects" else "Today ${watchAmount(s.todayPaise, s.hideAmounts)}", color = Secondary, fontSize = 12.sp, textAlign = TextAlign.Center)
+        DotRing(1f, Modifier.fillMaxSize().padding(4.dp), size = 220.dp, dots = 48, dotRadius = 1.8.dp)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 28.dp)) {
+            Text("SAVED", style = Nd.dot(34.sp), color = Nd.White)
+            Spacer(Modifier.height(6.dp))
+            Label(if (s.summary == null) "Syncs when phone connects" else "Today ${watchAmount(s.todayPaise, s.hideAmounts)}", size = 10f)
         }
     }
 }
@@ -319,13 +363,14 @@ fun PresetsScreen(s: WatchSnapshot, onPick: (app.moneytap.sync.SyncPreset) -> Un
     val presets = s.summary?.presets.orEmpty()
     ScreenScaffold(scrollState = list) { pad ->
         ScalingLazyColumn(state = list, contentPadding = pad) {
-            item { ListHeader { Text("Presets") } }
+            item { ListHeader { Label("Presets") } }
             if (presets.isEmpty()) item { Text("Create presets in the phone app: Settings › Quick-add presets", color = Secondary, fontSize = 13.sp, textAlign = TextAlign.Center) }
             items(presets) { p ->
-                Button(onClick = { onPick(p) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.filledTonalButtonColors()) {
+                val haptic = LocalHapticFeedback.current
+                Button(onClick = { haptic.tick(); onPick(p) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.filledTonalButtonColors()) {
                     Row(Modifier.fillMaxWidth()) {
                         Text(p.label, modifier = Modifier.weight(1f), maxLines = 1)
-                        Text(RupeeFormat.format(p.amountPaise), style = TextStyle(fontFeatureSettings = Tnum))
+                        Text(RupeeFormat.format(p.amountPaise), style = Nd.label(13.sp))
                     }
                 }
             }
@@ -340,13 +385,13 @@ fun RecentScreen(repo: WatchRepository, s: WatchSnapshot) {
     val waiting = local.filter { it.state != "SYNCED" }
     ScreenScaffold(scrollState = list) { pad ->
         ScalingLazyColumn(state = list, contentPadding = pad) {
-            item { ListHeader { Text("Recent") } }
-            if (waiting.isNotEmpty()) item { Text("Waiting for phone", color = Amber, fontSize = 12.sp) }
+            item { ListHeader { Label("Recent") } }
+            if (waiting.isNotEmpty()) item { Label("Waiting for phone") }
             items(waiting) { e -> Row2(e.note ?: s.categories.firstOrNull { it.id == e.categoryId }?.name ?: "Expense", watchAmount(e.amountPaise, s.hideAmounts), "Queued") }
             val recent = s.summary?.recent.orEmpty()
-            if (recent.isNotEmpty()) item { Text("On phone", color = Secondary, fontSize = 12.sp) }
+            if (recent.isNotEmpty()) item { Label("On phone") }
             items(recent) { r -> Row2(r.title, watchAmount(r.amountPaise, s.hideAmounts), if (r.needsReview) "Review on phone" else null) }
-            if (waiting.isEmpty() && recent.isEmpty()) item { Text("Nothing yet", color = Secondary, fontSize = 13.sp) }
+            if (waiting.isEmpty() && recent.isEmpty()) item { Label("Nothing yet") }
         }
     }
 }
@@ -356,8 +401,8 @@ private fun Row2(title: String, amount: String, tag: String?) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
         Row {
             Text(title, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp)
-            Text(amount, style = TextStyle(fontSize = 14.sp, fontFeatureSettings = Tnum))
+            Text(amount, style = Nd.label(13.sp))
         }
-        if (tag != null) Text(tag, color = Amber, fontSize = 11.sp)
+        if (tag != null) Text(tag.uppercase(), style = Nd.label(9.sp), color = if (tag.startsWith("Review")) Red else Secondary)
     }
 }
