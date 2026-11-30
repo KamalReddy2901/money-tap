@@ -70,7 +70,7 @@ fun InsightsScreen(vm: AppViewModel) {
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                     MiniStat("This week", rupees(week.netSpentPaise))
-                    MiniStat("Average / day", rupees(LedgerMath.averagePerDay(month.netSpentPaise, IndiaTime.daysElapsedInMonth(now))))
+                    MiniStat("Average / day", wholeRupees(LedgerMath.averagePerDay(month.netSpentPaise, IndiaTime.daysElapsedInMonth(now))))
                     if (month.incomePaise > 0) MiniStat("Money in", rupees(month.incomePaise))
                 }
             }
@@ -133,14 +133,18 @@ private fun MiniStat(label: String, value: String) {
 private fun Bars(data: List<Pair<String, Long>>, highlightLast: Boolean) {
     val c = Mt.colors
     val max = data.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
-    Row(Modifier.fillMaxWidth().height(150.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
         data.forEachIndexed { i, (label, v) ->
             val last = highlightLast && i == data.lastIndex
-            Column(Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = "$label ${RupeeFormat.format(v)}" }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-                Text(if (v > 0) compact(v) else "", color = if (last) c.text else c.textTertiary, fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 1)
-                Spacer(Modifier.height(4.dp))
+            Column(Modifier.weight(1f).semantics { contentDescription = "$label ${RupeeFormat.format(v)}" }, horizontalAlignment = Alignment.CenterHorizontally) {
                 val frac = (v.coerceAtLeast(0).toFloat() / max).coerceIn(0.02f, 1f)
-                Box(Modifier.fillMaxWidth().height((100 * frac).dp).clip(RoundedCornerShape(6.dp)).background(if (last) c.mint else c.mint.copy(alpha = 0.35f)))
+                Box(Modifier.fillMaxWidth().height(124.dp), contentAlignment = Alignment.BottomCenter) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(if (v > 0) compact(v) else "", color = if (last) c.text else c.textTertiary, fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 1)
+                        Spacer(Modifier.height(4.dp))
+                        Box(Modifier.fillMaxWidth().height((100 * frac).dp).clip(RoundedCornerShape(6.dp)).background(if (last) c.mint else c.mint.copy(alpha = 0.35f)))
+                    }
+                }
                 Spacer(Modifier.height(6.dp))
                 Text(label, color = c.textSecondary, fontSize = 11.sp)
             }

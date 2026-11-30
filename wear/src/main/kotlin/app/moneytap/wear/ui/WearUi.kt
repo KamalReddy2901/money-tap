@@ -131,11 +131,11 @@ fun MoneyTapWear(repo: WatchRepository, startRoute: String?) {
 
 @Composable
 fun HomeScreen(s: WatchSnapshot, onAdd: () -> Unit, onVoice: () -> Unit, onPresets: () -> Unit, onRecent: () -> Unit) {
-    val list = rememberScalingLazyListState()
-    ScreenScaffold(scrollState = list, edgeButton = { EdgeButton(onClick = onAdd) { Text("Add expense") } }) { pad ->
+    val list = rememberScalingLazyListState(initialCenterItemIndex = 0)
+    ScreenScaffold(scrollState = list) { pad ->
         ScalingLazyColumn(state = list, contentPadding = pad, modifier = Modifier.fillMaxSize()) {
             item {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(132.dp)) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(124.dp)) {
                     val budget = s.dailyBudget
                     if (budget != null) {
                         val frac = (s.todayPaise.toFloat() / budget).coerceIn(0f, 1f)
@@ -158,6 +158,11 @@ fun HomeScreen(s: WatchSnapshot, onAdd: () -> Unit, onVoice: () -> Unit, onPrese
                         }
                         if (sub != null) Text(sub, fontSize = 12.sp, color = if (budget != null && s.todayPaise > budget) Red else Secondary)
                     }
+                }
+            }
+            item {
+                Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
+                    Text("+  Add expense", fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                 }
             }
             if (s.summary?.demoMode == true) item { Text("DEMO DATA", color = Amber, fontSize = 11.sp, fontWeight = FontWeight.Bold) }

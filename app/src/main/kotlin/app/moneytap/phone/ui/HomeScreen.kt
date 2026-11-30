@@ -82,7 +82,7 @@ fun HomeScreen(vm: AppViewModel, onAdd: () -> Unit, onOpen: (String) -> Unit, on
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                        Stat("Average / day", rupees(ui.averagePerDay))
+                        Stat("Average / day", wholeRupees(ui.averagePerDay))
                         when (ui.monthBudget.level) {
                             BudgetMath.Level.NONE -> Stat("Budget", "Not set")
                             BudgetMath.Level.OVER -> Stat("Over budget", rupees(-ui.monthBudget.remainingPaise!!), c.red)

@@ -47,6 +47,9 @@ import java.time.format.DateTimeFormatter
 
 fun rupees(p: Long) = RupeeFormat.format(p)
 
+/** For derived figures like averages, where paise are noise. */
+fun wholeRupees(p: Long) = RupeeFormat.format(p, RupeeFormat.Paise.NEVER)
+
 private val timeFmt = DateTimeFormatter.ofPattern("h:mm a")
 private val dayFmt = DateTimeFormatter.ofPattern("EEE, d MMM")
 
@@ -90,7 +93,7 @@ fun DemoBanner() {
     ) {
         Text("DEMO DATA", color = c.amber, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.2.sp)
         Spacer(Modifier.width(10.dp))
-        Text("Invented transactions. Your real ledger is untouched.", color = c.amber, fontSize = 12.sp)
+        Text("Sample data, not your ledger", color = c.amber, fontSize = 12.sp, maxLines = 1)
     }
 }
 
