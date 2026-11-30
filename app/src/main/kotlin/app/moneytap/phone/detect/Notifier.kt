@@ -29,7 +29,6 @@ import app.moneytap.phone.ui.MainActivity
 class Notifier(private val context: Context, private val settings: SettingsStore) {
 
     fun createChannels() {
-        if (Build.VERSION.SDK_INT < 26) return
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH_REVIEW, "Payments to review", NotificationManager.IMPORTANCE_DEFAULT).apply {
             description = "A detected payment needs a category or confirmation"
@@ -73,7 +72,13 @@ class Notifier(private val context: Context, private val settings: SettingsStore
             for (c in choices) b.addAction(0, "${c.glyph} ${c.name}", action(nid, tx.id, ReviewActionReceiver.ACTION_CONFIRM, c.id))
         }
         b.addAction(0, "Not a payment", action(nid, tx.id, ReviewActionReceiver.ACTION_REJECT, null))
-        NotificationManagerCompat.from(context).notify(nid, b.build())
+        post(nid, b.build())
+    }
+
+    @android.annotation.SuppressLint("MissingPermission") // checked by canPost(); revocation race handled below
+    private fun post(id: Int, n: android.app.Notification) {
+        if (!canPost()) return
+        try { NotificationManagerCompat.from(context).notify(id, n) } catch (_: SecurityException) { }
     }
 
     fun cancel(txId: String) = NotificationManagerCompat.from(context).cancel(txId.hashCode())
@@ -99,7 +104,7 @@ class Notifier(private val context: Context, private val settings: SettingsStore
                 .setContentIntent(openApp(MainActivity.DEST_HOME))
                 .setAutoCancel(true)
                 .build()
-            NotificationManagerCompat.from(context).notify(k.hashCode(), n)
+            post(k.hashCode(), n)
         }
         alert("month-${IndiaTime.monthOf(now)}", BudgetMath.status(month, s.monthlyBudgetPaise, s.warnAtPercent), "monthly budget")
         alert("day-${IndiaTime.dateOf(now)}", BudgetMath.status(today, s.dailyTargetPaise, s.warnAtPercent), "daily target")
