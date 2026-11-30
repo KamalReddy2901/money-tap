@@ -1,0 +1,159 @@
+package app.moneytap.phone.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.moneytap.core.insights.Insights
+import app.moneytap.core.ledger.LedgerMath
+import app.moneytap.core.money.RupeeFormat
+import app.moneytap.core.time.IndiaTime
+
+@Composable
+fun InsightsScreen(vm: AppViewModel) {
+    val c = Mt.colors
+    val all by vm.transactions.collectAsState()
+    val cats by vm.categories.collectAsState()
+    val now by vm.nowMs.collectAsState()
+    val byId = cats.associateBy { it.id }
+    val months = remember(all, now) { Insights.lastMonths(all, now, 6) }
+    val days = remember(all, now) { Insights.lastDays(all, now, 7) }
+    val week = remember(all, now) { LedgerMath.summarize(all, Insights.weekOf(IndiaTime.dateOf(now))) }
+    val month = remember(all, now) { LedgerMath.summarize(all, IndiaTime.monthContaining(now)) }
+    val cmp = remember(all, now) { Insights.monthToDate(all, now) }
+    val top = remember(all, now) { Insights.topMerchants(all, IndiaTime.monthContaining(now)) }
+    val shares = remember(all, now) { LedgerMath.byCategory(all, IndiaTime.monthContaining(now)) }
+    val incomplete = all.count { it.needsReview }
+
+    LazyColumn(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item { Text("Insights", color = c.text, fontSize = 26.sp) }
+        if (incomplete > 0) item {
+            Text("$incomplete detected payment${if (incomplete == 1) " is" else "s are"} still unconfirmed and not included below.", color = c.amber, fontSize = 13.sp)
+        }
+        item {
+            Card {
+                SectionLabel("This month so far")
+                Text(rupees(cmp.currentPaise), style = AmountLarge, color = c.text)
+                val ch = cmp.changePercent
+                Text(
+                    when {
+                        ch == null -> "No spending in the same days of last month to compare with."
+                        ch > 0 -> "$ch% more than the same ${IndiaTime.dateOf(now).dayOfMonth} days of last month (${rupees(cmp.previousPaise)})"
+                        ch < 0 -> "${-ch}% less than the same ${IndiaTime.dateOf(now).dayOfMonth} days of last month (${rupees(cmp.previousPaise)})"
+                        else -> "Same as the same days of last month"
+                    },
+                    color = c.textSecondary, fontSize = 13.sp,
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    MiniStat("This week", rupees(week.netSpentPaise))
+                    MiniStat("Average / day", rupees(LedgerMath.averagePerDay(month.netSpentPaise, IndiaTime.daysElapsedInMonth(now))))
+                    if (month.incomePaise > 0) MiniStat("Money in", rupees(month.incomePaise))
+                }
+            }
+        }
+        item { Card { SectionLabel("Last 7 days"); Spacer(Modifier.height(10.dp)); Bars(days.map { it.label to it.netPaise }, highlightLast = true) } }
+        item { Card { SectionLabel("Last 6 months"); Spacer(Modifier.height(10.dp)); Bars(months.map { it.label to it.netPaise }, highlightLast = true) } }
+        if (shares.isNotEmpty()) item {
+            Card {
+                SectionLabel("Categories this month")
+                val total = shares.sumOf { it.netPaise }.coerceAtLeast(1)
+                shares.forEach { s ->
+                    val cat = byId[s.categoryId]
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(cat?.glyph ?: "•", modifier = Modifier.width(26.dp))
+                        Column(Modifier.weight(1f)) {
+                            Row {
+                                Text(cat?.name ?: "Uncategorised", color = c.text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                Text("${s.netPaise * 100 / total}% · ${rupees(s.netPaise)}", style = AmountRow.copy(fontSize = 13.sp), color = c.textSecondary)
+                            }
+                            Spacer(Modifier.height(5.dp))
+                            HBar(s.netPaise.toFloat() / total, c.mint)
+                            if (cat?.monthlyBudgetPaise != null) {
+                                Text("Budget ${rupees(cat.monthlyBudgetPaise)} · ${if (s.netPaise > cat.monthlyBudgetPaise) "over" else "${rupees(cat.monthlyBudgetPaise - s.netPaise)} left"}",
+                                    color = if (s.netPaise > cat.monthlyBudgetPaise) c.red else c.textTertiary, fontSize = 11.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (top.isNotEmpty()) item {
+            Card {
+                SectionLabel("Top merchants this month")
+                top.forEachIndexed { i, m ->
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                        Text("${i + 1}", color = c.textTertiary, modifier = Modifier.width(22.dp))
+                        Text(m.name, color = c.text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Text("${m.count}× · ${rupees(m.netPaise)}", style = AmountRow.copy(fontSize = 13.sp), color = c.textSecondary)
+                    }
+                }
+            }
+        }
+        item {
+            Text("Totals include only confirmed, successful payments. Refunds reduce spending in the month they arrive. Transfers between your own accounts and money received are never counted as spending. These are descriptions of your records, not financial advice.",
+                color = c.textTertiary, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun MiniStat(label: String, value: String) {
+    Column {
+        Text(label, color = Mt.colors.textTertiary, fontSize = 11.sp)
+        Text(value, style = AmountRow.copy(fontSize = 15.sp), color = Mt.colors.text)
+    }
+}
+
+/** Simple labelled bar chart. Each bar carries its value as text, so colour is never the only cue. */
+@Composable
+private fun Bars(data: List<Pair<String, Long>>, highlightLast: Boolean) {
+    val c = Mt.colors
+    val max = data.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
+    Row(Modifier.fillMaxWidth().height(150.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+        data.forEachIndexed { i, (label, v) ->
+            val last = highlightLast && i == data.lastIndex
+            Column(Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = "$label ${RupeeFormat.format(v)}" }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                Text(if (v > 0) compact(v) else "", color = if (last) c.text else c.textTertiary, fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 1)
+                Spacer(Modifier.height(4.dp))
+                val frac = (v.coerceAtLeast(0).toFloat() / max).coerceIn(0.02f, 1f)
+                Box(Modifier.fillMaxWidth().height((100 * frac).dp).clip(RoundedCornerShape(6.dp)).background(if (last) c.mint else c.mint.copy(alpha = 0.35f)))
+                Spacer(Modifier.height(6.dp))
+                Text(label, color = c.textSecondary, fontSize = 11.sp)
+            }
+        }
+    }
+}
+
+/** ₹1.2k / ₹3.4L style labels for small chart captions. */
+fun compact(paise: Long): String {
+    val r = paise / 100
+    return when {
+        r >= 1_00_000 -> "₹${r / 1_00_000}.${(r % 1_00_000) / 10_000}L"
+        r >= 1_000 -> "₹${r / 1_000}.${(r % 1_000) / 100}k"
+        else -> "₹$r"
+    }
+}

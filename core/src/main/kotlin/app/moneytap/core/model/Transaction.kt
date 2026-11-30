@@ -24,7 +24,7 @@ enum class ReviewState { CONFIRMED, NEEDS_REVIEW, REJECTED }
 enum class PaymentMethod { CASH, UPI, CARD, BANK_TRANSFER, WALLET, OTHER }
 
 /** Where a record came from. DEMO records only ever live in the separate demo database. */
-enum class EntrySource { MANUAL_PHONE, MANUAL_WATCH, NOTIFICATION, IMPORT, DEMO }
+enum class EntrySource { MANUAL_PHONE, MANUAL_WATCH, BANK_SMS, NOTIFICATION, IMPORT, DEMO }
 
 /** Sync bookkeeping for the phone-watch link (v0.2). The phone ledger is authoritative. */
 enum class SyncState { LOCAL_ONLY, QUEUED, SYNCED }

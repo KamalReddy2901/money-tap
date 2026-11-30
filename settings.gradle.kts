@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "MoneyTap"
-include(":core", ":sync", ":app", ":wear")
+include(":core", ":sync", ":app")
